@@ -13,7 +13,7 @@ namespace AppDetails
     const string APP_NAME           = "PauseN";
     const string APP_DESCRIPTION    = "Pause console output for a keypress, or a timeout";
     const string APP_COMPANY_NAME   = "DNX Solutions";
-    const string APP_COPYRIGHT      = "Copyright (c) DNX Solutions 2011-2025";
+    const string APP_COPYRIGHT      = "Copyright (c) DNX Solutions 2011-2026";
     const string APP_VERSION        = "1.1";
     const string APP_VERSION_FULL   = "1.1.0.0";
     const string APP_VERSION_BEST   = "1.1";

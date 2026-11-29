@@ -43,11 +43,11 @@ BEGIN
             VALUE "FileDescription",  "Pause console output for a keypress, or a timeout"
             VALUE "FileVersion",      "v1.1.0.0"
             VALUE "InternalName",     "PauseN"
-            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2011-2025"
+            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2011-2026"
             VALUE "OriginalFilename", "PauseN"
             VALUE "ProductName",      "PauseN"
             VALUE "ProductVersion",   "v1.1.0.0"
-            VALUE "BuildConfig",      "Debug"
+            VALUE "BuildConfig",      "Release"
         END
     END
     BLOCK "VarFileInfo"

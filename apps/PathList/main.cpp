@@ -25,16 +25,16 @@ int main(const int argc, char* argv[])
     }
 
     // Start
-    auto environmentVariableValue = std::getenv(options.EnvironmentVariableName.c_str());
+    const auto environmentVariableValue = std::getenv(options.EnvironmentVariableName.c_str());
     if (!environmentVariableValue)
     {
-        cerr << std::endl << "ERROR: Environment variaable: " << options.EnvironmentVariableName << " not found" << std::endl;
+        cerr << std::endl << "ERROR: Environment variable: " << options.EnvironmentVariableName << " not found" << std::endl;
         return 2;
     }
 
     auto elements = Strings::SplitText(environmentVariableValue, options.PathSeparator);
-    auto elementCount = elements.size();
-    int indexPadSize = (int)(to_string(elementCount).size());
+    const auto elementCount = elements.size();
+    const int indexPadSize = static_cast<int>(to_string(elementCount).size());
 
     if (elementCount > 0)
     {
@@ -53,7 +53,7 @@ int main(const int argc, char* argv[])
             else if (!std::filesystem::is_directory(element))
             {
                 indicator = options.NotExistsIndicator;
-                summary.AddNonExistantDirectory(element);
+                summary.AddNonExistentDirectory(element);
             }
             else if (std::count(elements.begin(), elements.end(), element) > 1)
             {
@@ -69,14 +69,14 @@ int main(const int argc, char* argv[])
     }
 
     // Summary
-    bool showSummary = (options.ShowSummaryType == Always)
+    const bool showSummary = (options.ShowSummaryType == Always)
             || (options.ShowSummaryType == Auto && summary.HasAlerts());
     if (showSummary)
     {
         cout << std::endl;
         cout << "Summary" << std::endl;
 
-        auto showAll = options.ShowSummaryType == Always;
+        const auto showAll = options.ShowSummaryType == Always;
 
         for (auto &summaryText : summary.SummaryMessages(showAll))
         {

@@ -43,7 +43,7 @@ BEGIN
             VALUE "FileDescription",  "Generate GUIDs, optionally with formatting"
             VALUE "FileVersion",      "v1.0.0.0"
             VALUE "InternalName",     "GUIDGen"
-            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2011-2025"
+            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2011-2026"
             VALUE "OriginalFilename", "GUIDGen"
             VALUE "ProductName",      "GUIDGen"
             VALUE "ProductVersion",   "v1.0.0.0"

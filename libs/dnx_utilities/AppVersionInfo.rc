@@ -43,11 +43,11 @@ BEGIN
             VALUE "FileDescription",  ""
             VALUE "FileVersion",      "v1.0.0.0"
             VALUE "InternalName",     "dnx_utilities"
-            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2011-2025"
+            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2011-2026"
             VALUE "OriginalFilename", "dnx_utilities"
             VALUE "ProductName",      "dnx_utilities"
             VALUE "ProductVersion",   "v1.0.0.0"
-            VALUE "BuildConfig",      "Debug"
+            VALUE "BuildConfig",      "Release"
         END
     END
     BLOCK "VarFileInfo"

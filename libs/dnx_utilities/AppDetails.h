@@ -13,7 +13,7 @@ namespace AppDetails
     const string APP_NAME           = "dnx_utilities";
     const string APP_DESCRIPTION    = "";
     const string APP_COMPANY_NAME   = "DNX Solutions";
-    const string APP_COPYRIGHT      = "Copyright (c) DNX Solutions 2011-2025";
+    const string APP_COPYRIGHT      = "Copyright (c) DNX Solutions 2011-2026";
     const string APP_VERSION        = "";
     const string APP_VERSION_FULL   = "1.0.0.0";
     const string APP_VERSION_BEST   = "1.0";

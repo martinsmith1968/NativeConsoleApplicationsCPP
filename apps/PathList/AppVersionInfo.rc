@@ -43,11 +43,11 @@ BEGIN
             VALUE "FileDescription",  "Display the defined directories of PATH"
             VALUE "FileVersion",      "v1.3.0.0"
             VALUE "InternalName",     "PathList"
-            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2001-2025"
+            VALUE "LegalCopyright",   "Copyright (c) DNX Solutions 2001-2026"
             VALUE "OriginalFilename", "PathList"
             VALUE "ProductName",      "PathList"
             VALUE "ProductVersion",   "v1.3.0.0"
-            VALUE "BuildConfig",      "Debug"
+            VALUE "BuildConfig",      "Release"
         END
     END
     BLOCK "VarFileInfo"

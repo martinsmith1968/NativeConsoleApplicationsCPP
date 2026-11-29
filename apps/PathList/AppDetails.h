@@ -13,7 +13,7 @@ namespace AppDetails
     const string APP_NAME           = "PathList";
     const string APP_DESCRIPTION    = "Display the defined directories of PATH";
     const string APP_COMPANY_NAME   = "DNX Solutions";
-    const string APP_COPYRIGHT      = "Copyright (c) DNX Solutions 2001-2025";
+    const string APP_COPYRIGHT      = "Copyright (c) DNX Solutions 2001-2026";
     const string APP_VERSION        = "1.3";
     const string APP_VERSION_FULL   = "1.3.0.0";
     const string APP_VERSION_BEST   = "1.3";
