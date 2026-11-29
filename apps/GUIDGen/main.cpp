@@ -4,8 +4,6 @@
 #include "GUID.hpp"
 #include <filesystem>
 
-#include "boost/dll/runtime_symbol_info.hpp"
-
 using namespace filesystem;
 
 int main(int argc, char* argv[])

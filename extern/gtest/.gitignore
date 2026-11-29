@@ -1,9 +1,10 @@
-*.cpp
-*.cc
-*.c
-*.hpp
-*.h
-
+# Vendored sources are fetched at configure time and are never committed.
+# Ignore everything in this directory...
 **/*
-!.gitignore
-!download/*
+
+# ...except the wrapper that knows how to fetch it.
+# The leading slash matters: it keeps this directory's own CMakeLists.txt
+# tracked without un-ignoring any CMakeLists.txt inside the downloaded tree.
+!/.gitignore
+!/CMakeLists.txt
+!/readme.txt

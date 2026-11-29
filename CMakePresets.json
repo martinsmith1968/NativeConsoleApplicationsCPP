@@ -1,0 +1,43 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "mingw",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "BUILD_SELF_CONTAINED": "ON"
+      },
+      "description": "Requires a MinGW toolchain with thread model 'win32' (check with 'g++ -v'). A posix-threads toolchain, including the one bundled with CLion, cannot link statically - configure will stop and say so."
+    },
+    {
+      "name": "debug",
+      "inherits": "mingw",
+      "displayName": "MinGW Debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "inherits": "mingw",
+      "displayName": "MinGW Release (single-file executables)",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "REQUIRE_SELF_CONTAINED": "ON" }
+    },
+    {
+      "name": "minsize",
+      "inherits": "mingw",
+      "displayName": "MinGW MinSizeRel (smallest single-file executables)",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "MinSizeRel", "REQUIRE_SELF_CONTAINED": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug",   "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "minsize", "configurePreset": "minsize" }
+  ],
+  "testPresets": [
+    { "name": "debug",   "configurePreset": "debug",   "output": { "outputOnFailure": true } },
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } }
+  ]
+}
