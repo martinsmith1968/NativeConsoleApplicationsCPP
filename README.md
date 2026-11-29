@@ -42,26 +42,22 @@ These include :
 ### Toolchain requirement
 
 The apps are linked statically so that each one is a single self-contained
-`.exe` with no runtime DLLs beside it. That requires a **MinGW toolchain whose
-thread model is `win32`**:
+64-bit `.exe` with no runtime DLLs beside it. That requires a **UCRT-based
+MinGW toolchain**.
 
-```
-g++ -v        # look for "Thread model: win32"
-```
-
-A `posix` thread model will **not** work. Its static `libwinpthread.a`
-references `__intrinsic_setjmpex`, which only the UCRT import libraries
-provide, so linking fails with:
+Static `libwinpthread.a` references `__intrinsic_setjmpex`, and that symbol
+exists only in the UCRT libraries. An msvcrt-default toolchain therefore
+cannot satisfy it, and linking fails with:
 
 ```
 undefined reference to `__intrinsic_setjmpex'
 undefined reference to `__ms_vsnprintf'
 ```
 
-**The MinGW bundled with CLion is a `posix` build and cannot be used for
-release builds.** Point CLion's toolchain at a `win32` one instead
-(Settings > Build, Execution, Deployment > Toolchains). MinGW-Builds and the
-MSYS2 `ucrt64` toolchain both qualify.
+**The MinGW bundled with CLion is an msvcrt build and cannot be used for
+release builds.** Point CLion's toolchain at a UCRT one instead
+(Settings > Build, Execution, Deployment > Toolchains). MinGW-Builds ucrt
+variants and MSYS2's `ucrt64` environment both qualify.
 
 CMake probes this at configure time rather than letting it fail later at link:
 

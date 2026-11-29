@@ -1,0 +1,117 @@
+name: CI Build
+
+on:
+  push:
+    branches: [ main, 'task/**' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.preset }}
+    runs-on: windows-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Release only - CI never builds Debug. Add minsize here if you want the
+        # smaller MinSizeRel binaries built too; both presets set
+        # REQUIRE_SELF_CONTAINED=ON.
+        preset: [ release ]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The apps are linked statically into single-file executables. That needs a
+      # MinGW toolchain whose CRT provides __intrinsic_setjmpex, which means a
+      # UCRT build - an msvcrt-default toolchain cannot satisfy it. UCRT64 is
+      # MSYS2's UCRT environment. CMake and Ninja come from the same environment
+      # so the toolchain and the build tools always agree, and so the runner
+      # image's own CMake version does not matter (this project requires 4.0.2+).
+      - name: Set up MSYS2 UCRT64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      # extern/{CLI,gtest,ooid,stduuid} download their sources during configure.
+      # Caching the archives keeps a flaky upstream from failing the build; the
+      # key tracks the wrapper scripts, which is where the versions are pinned.
+      - name: Cache downloaded dependencies
+        uses: actions/cache@v4
+        with:
+          path: extern/*/download
+          key: extern-${{ runner.os }}-${{ hashFiles('extern/*/CMakeLists.txt') }}
+          restore-keys: extern-${{ runner.os }}-
+
+      - name: Toolchain versions
+        shell: msys2 {0}
+        run: |
+          g++ --version | head -1
+          g++ -v 2>&1 | grep -E "^Target:|Thread model:"
+          cmake --version | head -1
+          ninja --version
+
+      # The release and minsize presets set REQUIRE_SELF_CONTAINED=ON, so this fails
+      # outright if the toolchain cannot link statically, rather than producing
+      # executables that need DLLs beside them.
+      - name: Configure
+        shell: msys2 {0}
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        shell: msys2 {0}
+        run: cmake --build build/${{ matrix.preset }}
+
+      # Guards the two properties that are easy to lose silently: the output must
+      # be 64-bit, and must not import the MinGW runtime DLLs.
+      - name: Verify 64-bit single-file executables
+        shell: msys2 {0}
+        run: |
+          shopt -s nullglob
+          exes=(Output/*/*.exe)
+          if [ ${#exes[@]} -eq 0 ]; then
+            echo "::error::no executables were produced in Output/"
+            exit 1
+          fi
+
+          status=0
+          for exe in "${exes[@]}"; do
+            desc=$(file -b "$exe")
+            size=$(stat -c%s "$exe")
+
+            case "$desc" in
+              *x86-64*) ;;
+              *) echo "::error file=$exe::not 64-bit: $desc"; status=1; continue ;;
+            esac
+
+            imports=$(objdump -p "$exe" \
+              | grep -oE 'lib(winpthread|stdc\+\+|gcc_s|gomp|atomic)[^ ]*\.dll' \
+              | sort -u | tr '\n' ' ')
+            if [ -n "$imports" ]; then
+              echo "::error file=$exe::not self-contained, imports: $imports"
+              status=1
+            else
+              printf 'OK  %-30s 64-bit, self-contained, %s bytes\n' "$exe" "$size"
+            fi
+          done
+          exit $status
+
+      # Only publish from the primary branch. Branch and PR builds still get the
+      # full configure, build and self-contained verification above - they just do
+      # not leave an artefact behind. Comparing against the repository default
+      # branch rather than a hardcoded name means a rename does not silently stop
+      # publishing; on a pull_request event ref_name is "<n>/merge" and so never
+      # matches, which is what we want.
+      - name: Upload executables
+        if: matrix.preset == 'release' && github.ref_name == github.event.repository.default_branch
+        uses: actions/upload-artifact@v4
+        with:
+          name: NativeConsoleApps-${{ matrix.preset }}
+          path: Output/*/*.exe
+          if-no-files-found: error

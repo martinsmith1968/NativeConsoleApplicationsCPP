@@ -10,11 +10,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 ## no libstdc++-6.dll, no libgcc_s_seh-1.dll, no libwinpthread-1.dll. Only
 ## KERNEL32 and the in-box CRT may be imported.
 ##
-## This requires a MinGW toolchain whose thread model is win32. A posix-threads
-## toolchain links libwinpthread, whose static archive references
-## __intrinsic_setjmpex - a symbol that exists only in the UCRT import
-## libraries. On a posix + msvcrt toolchain (such as the one bundled with
-## CLion) -static therefore fails at link time with:
+## This requires a UCRT-based MinGW toolchain. Static libwinpthread.a
+## references __intrinsic_setjmpex, a symbol that exists only in the UCRT
+## libraries, so an msvcrt-default toolchain (such as the one bundled with
+## CLion) cannot satisfy it and -static fails at link time with:
 ##     undefined reference to `__intrinsic_setjmpex'
 ##     undefined reference to `__ms_vsnprintf'
 ##
@@ -37,13 +36,12 @@ option(REQUIRE_SELF_CONTAINED
 set(SELF_CONTAINED_DIAGNOSIS
         "This toolchain cannot link statically, so it cannot produce single-file executables.\n"
         "  Compiler : ${CMAKE_CXX_COMPILER}\n"
-        "Almost always this is a MinGW build with thread model 'posix': its static "
-        "libwinpthread.a needs UCRT symbols that an msvcrt-default toolchain does not "
-        "provide. Check with '${CMAKE_CXX_COMPILER} -v' and look for 'Thread model'.\n"
-        "Use a MinGW toolchain with thread model 'win32' - MinGW-Builds and MSYS2 "
-        "ucrt64 both qualify. In CLion: Settings > Build, Execution, Deployment > "
-        "Toolchains. The MinGW bundled with CLion is a posix build. See the Building "
-        "section of README.md.")
+        "The usual cause is an msvcrt-default toolchain: static libwinpthread.a "
+        "references __intrinsic_setjmpex, which only the UCRT libraries provide.\n"
+        "Use a UCRT-based MinGW toolchain - MinGW-Builds ucrt variants and MSYS2's "
+        "ucrt64 environment both qualify. In CLion: Settings > Build, Execution, "
+        "Deployment > Toolchains; the MinGW bundled with CLion is an msvcrt build. "
+        "See the Building section of README.md.")
 
 function(ResolveSelfContainedLinking)
     set(canLinkStatically OFF)
