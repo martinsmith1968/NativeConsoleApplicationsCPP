@@ -199,9 +199,9 @@ jobs:
       - name: Toolchain versions
         shell: msys2 {0}
         run: |
-          g++ --version | head -1
-          g++ -v 2>&1 | grep -E "^Target:|Thread model:"
-          cmake --version | head -1
+          g++ --version | sed -n 1p
+          g++ -v 2>&1 | sed -n '/^Target:/p; /^Thread model:/p'
+          cmake --version | sed -n 1p
           ninja --version
 
       # Release only; CI never builds Debug. The release preset sets
@@ -218,31 +218,53 @@ jobs:
 
       # Guards the two properties that are easy to lose silently: the output must
       # be 64-bit, and must not import the MinGW runtime DLLs.
+      #
+      # objdump and sed only. objdump ships with the toolchain so nothing extra
+      # has to be installed, and sed is used in place of grep because grep exits
+      # 1 when it matches nothing - and "no banned DLLs" is the success case
+      # here. This shell runs with errexit and pipefail, so a grep that matches
+      # nothing aborts the whole step silently.
       - name: Verify 64-bit single-file executables
         shell: msys2 {0}
         run: |
           shopt -s nullglob
           exes=(Output/*/*.exe)
-          if [ ${#exes[@]} -eq 0 ]; then
+          if [ "${#exes[@]}" -eq 0 ]; then
             echo "::error::no executables were produced in Output/"
             exit 1
           fi
 
           status=0
           for exe in "${exes[@]}"; do
-            desc=$(file -b "$exe")
             size=$(stat -c%s "$exe")
 
-            case "$desc" in
-              *x86-64*) ;;
-              *) echo "::error file=$exe::not 64-bit: $desc"; status=1; continue ;;
-            esac
+            arch=$(objdump -f "$exe" | sed -n 's/^architecture: *\([^,]*\).*/\1/p')
+            if [ "$arch" != "i386:x86-64" ]; then
+              echo "::error file=$exe::not 64-bit - architecture is '$arch'"
+              status=1
+              continue
+            fi
 
-            imports=$(objdump -p "$exe" \
-              | grep -oE 'lib(winpthread|stdc\+\+|gcc_s|gomp|atomic)[^ ]*\.dll' \
-              | sort -u | tr '\n' ' ')
-            if [ -n "$imports" ]; then
-              echo "::error file=$exe::not self-contained, imports: $imports"
+            # A failure here is a hard error rather than an empty list, so a
+            # broken objdump cannot be mistaken for a clean set of imports.
+            dlls=$(objdump -p "$exe" | sed -n 's/^[[:space:]]*DLL Name: *//p' | sort -u)
+            if [ -z "$dlls" ]; then
+              echo "::error file=$exe::no imports at all - not a usable PE image"
+              status=1
+              continue
+            fi
+
+            banned=
+            for dll in $dlls; do
+              case "$dll" in
+                libwinpthread*|libstdc++*|libgcc_s*|libgomp*|libatomic*|libssp*)
+                  banned="$banned $dll"
+                  ;;
+              esac
+            done
+
+            if [ -n "$banned" ]; then
+              echo "::error file=$exe::not self-contained - imports$banned"
               status=1
             else
               printf 'OK  %-30s 64-bit, self-contained, %s bytes\n' "$exe" "$size"
