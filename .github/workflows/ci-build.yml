@@ -1,34 +1,181 @@
 name: CI Build
+run-name: CIBuild_${{ github.event_name }}_${{ github.ref_name }}_${{ github.run_number }}.${{ github.run_attempt }}
+
+env:
+  PRIMARY_BRANCH_NAME: main
+  BRANCH_PREFIX_RELEASE_CANDIDATE: rc/
+  PROJECT_NAME: NativeConsoleApplicationsCPP
+  # Per-app versions live in each apps/*/CMakeLists.txt via BeginProjectCPP.
+  # These two version the repository as a whole, which is what gets released.
+  APP_MAJOR_VERSION: 1
+  APP_MINOR_VERSION: 0
+  BUILD_PRESET: release
 
 on:
   push:
-    branches: [ main, 'task/**' ]
+    branches:
+      - main
+      - rc/**
+      - feature/**
+      - task/**
+      - spike/**
+
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
+
   workflow_dispatch:
 
 jobs:
-  build:
-    name: ${{ matrix.preset }}
-    runs-on: windows-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        # Release only - CI never builds Debug. Add minsize here if you want the
-        # smaller MinSizeRel binaries built too; both presets set
-        # REQUIRE_SELF_CONTAINED=ON.
-        preset: [ release ]
+  ##########################################################
+  ## Pipeline Configuration and Setup
+  ##
+  ## Decides what this run does, once, so every job below only has to read a
+  ## flag. Conditions go to step outputs rather than $GITHUB_ENV so they cross
+  ## job boundaries, and refs are passed in through env rather than
+  ## interpolated into the script - a branch name is untrusted input.
+  setup:
+    name: Setup Pipeline
+    runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Evaluate pipeline conditions
+        id: conditions
+        env:
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          is_primary_branch=false
+          is_pull_request=false
+          is_release_candidate=false
+
+          if [ "$REF" = "refs/heads/${PRIMARY_BRANCH_NAME}" ]; then
+            is_primary_branch=true
+          fi
+          if [ "$EVENT" = "pull_request" ]; then
+            is_pull_request=true
+          fi
+          case "$REF" in
+            refs/heads/${BRANCH_PREFIX_RELEASE_CANDIDATE}*) is_release_candidate=true ;;
+          esac
+
+          {
+            echo "is_primary_branch=${is_primary_branch}"
+            echo "is_pull_request=${is_pull_request}"
+            echo "is_release_candidate=${is_release_candidate}"
+          } >> "$GITHUB_OUTPUT"
+
+      # Tag and release only when there is something worth keeping:
+      #   primary branch  -> tag, and a real release
+      #   rc/** branch    -> no tag, a prerelease
+      #   manual dispatch -> no tag, a draft, for exercising the release path
+      # Feature, task and spike branches build and verify but publish nothing,
+      # and a pull request never publishes - its head branch is not the artefact.
+      - name: Determine tagging and releasing
+        id: actions
+        env:
+          IS_PRIMARY: ${{ steps.conditions.outputs.is_primary_branch }}
+          IS_PR: ${{ steps.conditions.outputs.is_pull_request }}
+          IS_RC: ${{ steps.conditions.outputs.is_release_candidate }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          should_tag=false
+          should_release=false
+          release_is_draft=false
+          release_is_prerelease=false
+          release_modifier=
+
+          if [ "$IS_PR" = "true" ]; then
+            :
+          elif [ "$IS_PRIMARY" = "true" ]; then
+            should_tag=true
+            should_release=true
+          elif [ "$IS_RC" = "true" ]; then
+            should_release=true
+            release_is_prerelease=true
+            release_modifier=-rc
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            should_release=true
+            release_is_draft=true
+            release_modifier=-ci
+          fi
+
+          {
+            echo "should_tag=${should_tag}"
+            echo "should_release=${should_release}"
+            echo "release_is_draft=${release_is_draft}"
+            echo "release_is_prerelease=${release_is_prerelease}"
+            echo "release_modifier=${release_modifier}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set versions
+        id: version
+        env:
+          MODIFIER: ${{ steps.actions.outputs.release_modifier }}
+        run: |
+          build_date=$(date +%y%j)
+          build_year=$(date +%Y)
+          product_version="${APP_MAJOR_VERSION}.${APP_MINOR_VERSION}"
+          release_version="${product_version}.${build_date}.${GITHUB_RUN_NUMBER}${GITHUB_RUN_ATTEMPT}${MODIFIER}"
+
+          {
+            echo "build_date=${build_date}"
+            echo "build_year=${build_year}"
+            echo "product_version=${product_version}"
+            echo "release_version=${release_version}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Show configuration
+        run: |
+          {
+            echo "### Pipeline configuration"
+            echo ""
+            echo "| setting | value |"
+            echo "| --- | --- |"
+            echo "| event | ${{ github.event_name }} |"
+            echo "| ref | ${{ github.ref }} |"
+            echo "| primary branch | ${{ steps.conditions.outputs.is_primary_branch }} |"
+            echo "| pull request | ${{ steps.conditions.outputs.is_pull_request }} |"
+            echo "| release candidate | ${{ steps.conditions.outputs.is_release_candidate }} |"
+            echo "| should tag | ${{ steps.actions.outputs.should_tag }} |"
+            echo "| should release | ${{ steps.actions.outputs.should_release }} |"
+            echo "| draft | ${{ steps.actions.outputs.release_is_draft }} |"
+            echo "| prerelease | ${{ steps.actions.outputs.release_is_prerelease }} |"
+            echo "| release version | ${{ steps.version.outputs.release_version }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+    outputs:
+      is_primary_branch:     ${{ steps.conditions.outputs.is_primary_branch }}
+      is_pull_request:       ${{ steps.conditions.outputs.is_pull_request }}
+      is_release_candidate:  ${{ steps.conditions.outputs.is_release_candidate }}
+      should_tag:            ${{ steps.actions.outputs.should_tag }}
+      should_release:        ${{ steps.actions.outputs.should_release }}
+      release_is_draft:      ${{ steps.actions.outputs.release_is_draft }}
+      release_is_prerelease: ${{ steps.actions.outputs.release_is_prerelease }}
+      release_modifier:      ${{ steps.actions.outputs.release_modifier }}
+      build_date:            ${{ steps.version.outputs.build_date }}
+      build_year:            ${{ steps.version.outputs.build_year }}
+      product_version:       ${{ steps.version.outputs.product_version }}
+      release_version:       ${{ steps.version.outputs.release_version }}
+
+
+  ##########################################################
+  ## Build for Windows
+  build-windows:
+    name: Build - Windows
+    needs: setup
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       # The apps are linked statically into single-file executables. That needs a
       # MinGW toolchain whose CRT provides __intrinsic_setjmpex, which means a
-      # UCRT build - an msvcrt-default toolchain cannot satisfy it. UCRT64 is
-      # MSYS2's UCRT environment. CMake and Ninja come from the same environment
-      # so the toolchain and the build tools always agree, and so the runner
-      # image's own CMake version does not matter (this project requires 4.0.2+).
+      # UCRT build - an msvcrt-default toolchain cannot satisfy it. CMake and
+      # Ninja come from the same MSYS2 environment so the toolchain and the build
+      # tools always agree, and so the runner image CMake version does not
+      # matter (this project requires 4.0.2+).
       - name: Set up MSYS2 UCRT64 toolchain
         uses: msys2/setup-msys2@v2
         with:
@@ -57,16 +204,17 @@ jobs:
           cmake --version | head -1
           ninja --version
 
-      # The release and minsize presets set REQUIRE_SELF_CONTAINED=ON, so this fails
-      # outright if the toolchain cannot link statically, rather than producing
-      # executables that need DLLs beside them.
+      # Release only; CI never builds Debug. The release preset sets
+      # REQUIRE_SELF_CONTAINED=ON, so this fails outright on a toolchain that
+      # cannot link statically rather than producing executables that need DLLs
+      # beside them.
       - name: Configure
         shell: msys2 {0}
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset "$BUILD_PRESET"
 
       - name: Build
         shell: msys2 {0}
-        run: cmake --build build/${{ matrix.preset }}
+        run: cmake --build "build/$BUILD_PRESET"
 
       # Guards the two properties that are easy to lose silently: the output must
       # be 64-bit, and must not import the MinGW runtime DLLs.
@@ -102,16 +250,106 @@ jobs:
           done
           exit $status
 
-      # Only publish from the primary branch. Branch and PR builds still get the
-      # full configure, build and self-contained verification above - they just do
-      # not leave an artefact behind. Comparing against the repository default
-      # branch rather than a hardcoded name means a rename does not silently stop
-      # publishing; on a pull_request event ref_name is "<n>/merge" and so never
-      # matches, which is what we want.
-      - name: Upload executables
-        if: matrix.preset == 'release' && github.ref_name == github.event.repository.default_branch
+      # Only packaged when the release job will consume it. Branch and pull
+      # request builds still configure, build and verify above.
+      - name: Package
+        if: needs.setup.outputs.should_release == 'true'
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.setup.outputs.release_version }}
+        run: |
+          $staging = New-Item -ItemType Directory -Force -Path Package
+          Copy-Item Output/*/*.exe $staging
+          Copy-Item README.md, LICENSE $staging
+          $zip = "Output/$env:PROJECT_NAME.$env:RELEASE_VERSION.zip"
+          Compress-Archive -Path "$staging/*" -DestinationPath $zip -Force
+          Get-ChildItem $zip | Select-Object Name, Length
+
+      - name: Upload build artifact
+        if: needs.setup.outputs.should_release == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: NativeConsoleApps-${{ matrix.preset }}
-          path: Output/*/*.exe
+          name: build_output
+          path: Output/*.zip
           if-no-files-found: error
+
+
+  ##########################################################
+  ## Tag in git
+  tag:
+    name: Tag in GitHub
+    if: needs.setup.outputs.should_tag == 'true'
+
+    needs:
+      - setup
+      - build-windows
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Tag git
+        uses: pkgdeps/git-tag-action@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          github_repo: ${{ github.repository }}
+          git_commit_sha: ${{ github.sha }}
+          git_tag_prefix: v
+          version: ${{ needs.setup.outputs.release_version }}
+
+
+  ##########################################################
+  ## Generate a GitHub Release
+  ##
+  ## Depends on tag so the two never race to create v<version>; tag is skipped
+  ## on anything but the primary branch, and a skipped dependency would
+  ## normally skip this job too, hence the explicit result checks.
+  release:
+    name: Create GitHub Release
+    if: >-
+      !cancelled()
+      && needs.setup.outputs.should_release == 'true'
+      && needs.build-windows.result == 'success'
+      && (needs.tag.result == 'success' || needs.tag.result == 'skipped')
+
+    needs:
+      - setup
+      - build-windows
+      - tag
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      # Full history so the changelog builder can see previous tags.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build_output
+          path: build
+
+      - name: Build changelog
+        id: changelog
+        uses: mikepenz/release-changelog-builder-action@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: v${{ needs.setup.outputs.release_version }}
+          name: Release ${{ needs.setup.outputs.release_version }}
+          body: ${{ steps.changelog.outputs.changelog }}
+          draft: ${{ needs.setup.outputs.release_is_draft }}
+          prerelease: ${{ needs.setup.outputs.release_is_prerelease }}
+          artifacts: build/*.zip
+          artifactErrorsFailBuild: true
