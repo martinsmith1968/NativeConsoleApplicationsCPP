@@ -28,7 +28,7 @@ if(NOT EXISTS "${targetExtractDirectory}")
     StatusMessage("Extracting : ${targetDownloadFileName}")
     file(ARCHIVE_EXTRACT
             INPUT "${targetDownloadFileName}"
-            DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}"
+            DESTINATION "${targetDownloadDirectory}"
     )
 endif()
 
