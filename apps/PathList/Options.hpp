@@ -19,7 +19,7 @@ enum ShowSummaryType
     Auto,
 };
 
-std::map<std::string, ShowSummaryType> ShowSummaryTypeMap{
+inline std::map<std::string, ShowSummaryType> ShowSummaryTypeMap{
         { "None", ShowSummaryType::Never },
         { "Always", ShowSummaryType::Always },
         { "Auto", ShowSummaryType::Auto },

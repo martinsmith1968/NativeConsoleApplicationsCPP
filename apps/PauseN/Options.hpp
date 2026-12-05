@@ -4,7 +4,6 @@
 #include "CLI/CLI11.hpp"
 #include "src/Strings.h"
 #include <string>
-#include <format>
 
 using namespace std;
 using namespace CLI;

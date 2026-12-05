@@ -5,7 +5,6 @@
 #include "src/Strings.h"
 #include "GuidHelper.hpp"
 #include <string>
-#include <format>
 
 using namespace std;
 using namespace CLI;
@@ -19,13 +18,13 @@ enum CaseConversionType
     UpperCase
 };
 
-std::map<std::string, CaseConversionType> CaseConversionTypeMap{
+inline std::map<std::string, CaseConversionType> CaseConversionTypeMap{
     { "None", CaseConversionType::None },
     { "Lower", CaseConversionType::LowerCase },
     { "Upper", CaseConversionType::UpperCase },
 };
 
-std::map<std::string, GUIDGenerationModeType> GUIDGenerationModeTypeMap{
+inline std::map<std::string, GUIDGenerationModeType> GUIDGenerationModeTypeMap{
     { "Standard", GUIDGenerationModeType::Standard },
     { "Kashmir", GUIDGenerationModeType::Kashmir },
 };
@@ -61,7 +60,7 @@ public:
 
     Options()
     {
-        auto configFileName = APP_NAME + ".config";
+        const auto configFileName = APP_NAME + ".config";
 
         Application.set_help_all_flag("-?", "Print this help message and exit");
         Application.set_version_flag("-v,--version", APP_VERSION_HEADER + "\n" + APP_COPYRIGHT);
@@ -83,7 +82,7 @@ public:
            ->transform(CLI::CheckedTransformer(GUIDGenerationModeTypeMap, CLI::ignore_case));
     }
 
-    [[nodiscard]] string FormatGUID(const string &guidText, const int index) const
+    [[nodiscard]] string FormatGUID(const string& guidText, const int index) const
     {
         auto value = Format;
         value = Strings::Replace(value, PLACEHOLDER_GUID, FormatGUIDCase(guidText));
