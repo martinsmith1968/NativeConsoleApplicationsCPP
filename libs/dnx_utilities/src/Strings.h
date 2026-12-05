@@ -37,7 +37,7 @@ namespace DNX::Utilities
 
         static bool Equals(const string& str1, const string& str2, bool caseSensitive = false);
 
-        static list<string> SplitText(const string& str, char splitChar = ',', char trimChar = '\0');
+        static list<string> SplitText(const string& str, char splitChar = ',', char trimChar = '\0', bool keepEmpty = false);
         static string JoinText(const list<string>& list, const string& delimiter);
 
         static bool StartsWith(const string& str, const string& prefix);

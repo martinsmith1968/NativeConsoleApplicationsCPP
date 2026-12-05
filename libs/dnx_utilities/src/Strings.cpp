@@ -89,22 +89,28 @@ inline std::string Strings::trim(const std::string &value) {
 
 string Strings::Replace(const string& text, const string& search, const string& replace, bool caseSensitive)
 {
-    size_t pos = 0;
-
     string returnText = text;
 
-    if (search.length() > 0)
+    if (search.empty())
+        return returnText;
+
+    const auto needle = caseSensitive ? search : Strings::ToLower(search);
+
+    size_t pos = 0;
+    while (true)
     {
-        auto textCI = caseSensitive ? search : Strings::ToLower(returnText);
-        auto searchCI = caseSensitive ? search : Strings::ToLower(search);
+        // The haystack is rebuilt from returnText after every replacement so the
+        // positions it reports stay valid for returnText itself. Searching the
+        // search term instead - as this used to - always matched at position 0,
+        // so every call overwrote the start of the text.
+        const auto haystack = caseSensitive ? returnText : Strings::ToLower(returnText);
 
-        while ((pos = textCI.find(searchCI, pos)) != string::npos)
-        {
-            returnText.replace(pos, search.length(), replace);
-            pos += replace.length();
+        pos = haystack.find(needle, pos);
+        if (pos == string::npos)
+            break;
 
-            textCI = caseSensitive ? search : Strings::ToLower(returnText);
-        }
+        returnText.replace(pos, search.length(), replace);
+        pos += replace.length();
     }
 
     return returnText;
@@ -182,7 +188,7 @@ bool Strings::Equals(const string& str1, const string& str2, bool caseSensitive)
     );
 }
 
-list<string> Strings::SplitText(const string& str, const char splitChar, const char trimChar)
+list<string> Strings::SplitText(const string& str, const char splitChar, const char trimChar, const bool keepEmpty)
 {
     stringstream ss(str);
 
@@ -198,7 +204,10 @@ list<string> Strings::SplitText(const string& str, const char splitChar, const c
             piece = Trim(piece, trimChar);
         }
 
-        if (!piece.empty())
+        // Empty pieces are dropped by default, but a caller that cares about
+        // them - PathList, which flags blank PATH entries - needs to see that
+        // "a;;b" has three elements rather than two.
+        if (keepEmpty || !piece.empty())
         {
             list.push_back(piece);
         }
