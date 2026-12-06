@@ -62,3 +62,30 @@ TEST(Maps_FindFirstByKey, ReturnsADefaultWhenAbsent)
     // No entry matches, so the value-initialised result comes back.
     EXPECT_FALSE((Maps::FindFirstByKey<std::string, bool>("missing", Sample)));
 }
+
+namespace
+{
+    // A scalar key, so a miss returns a scalar rather than a string. This is
+    // where the uninitialised result used to be visible.
+    const std::map<int, std::string> Numbers
+    {
+        { 1, "one" },
+        { 2, "two" },
+    };
+}
+
+TEST(Maps_FindByValue, ReturnsAZeroedKeyWhenAbsent)
+{
+    EXPECT_EQ(0, (Maps::FindByValue<int, std::string>("three", Numbers)));
+}
+
+TEST(Maps_FindFirstByKey, ReturnsAnEmptyStringWhenAbsent)
+{
+    EXPECT_EQ("", (Maps::FindFirstByKey<int, std::string>(3, Numbers)));
+}
+
+TEST(Maps_FindFirstByKey, AcceptsACustomComparator)
+{
+    EXPECT_TRUE((Maps::FindFirstByKey<std::string, bool>(
+        "YES", Sample, Comparator::CaseInsensitiveStringComparator)));
+}

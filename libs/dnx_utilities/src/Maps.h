@@ -20,60 +20,69 @@ namespace DNX::Utilities
     // Converter::IsBool failed with an undefined reference to
     // Maps::KeysToList. The apps only built because nothing called Converter,
     // so that object was never pulled out of the archive.
+    //
+    // Everything here reads its arguments and nothing retains them, so the
+    // map, the key and the value are taken by const reference. Taken by
+    // value, every call deep-copied the caller's entire map - and the loops
+    // then copied each pair out of that copy in turn.
     //--------------------------------------------------------------------------
     class Maps
     {
     public:
         template<typename K, typename V>
-        static list<K> KeysToList(map<K, V> items)
+        static list<K> KeysToList(const map<K, V>& items)
         {
             list<K> result;
 
-            for (auto item: items)
+            for (const auto& item: items)
                 result.push_back(item.first);
 
             return result;
         }
 
         template<typename T, typename V>
-        static vector<T> KeysToVector(map<T, V> items)
+        static vector<T> KeysToVector(const map<T, V>& items)
         {
             vector<T> result;
 
-            for (auto item: items)
+            for (const auto& item: items)
                 result.push_back(item.first);
 
             return result;
         }
 
         template<typename T, typename V>
-        static list<V> ValuesToList(map<T, V> items)
+        static list<V> ValuesToList(const map<T, V>& items)
         {
             list<V> result;
 
-            for (auto item: items)
+            for (const auto& item: items)
                 result.push_back(item.second);
 
             return result;
         }
 
         template<typename T, typename V>
-        static vector<V> ValuesToVector(map<T, V> items)
+        static vector<V> ValuesToVector(const map<T, V>& items)
         {
             vector<V> result;
 
-            for (auto item: items)
+            for (const auto& item: items)
                 result.push_back(item.second);
 
             return result;
         }
 
         template<typename K, typename V>
-        static V FindFirstByKey(K key, map<K, V> items, bool (*comparator)(K, K))
+        static V FindFirstByKey(const K& key, const map<K, V>& items, bool (*comparator)(const K&, const K&))
         {
-            V result;
+            // Value-initialised, not default-initialised. With a bare
+            // declaration a scalar V - an int, a bool, an enum - was left
+            // holding an indeterminate value, and returning it when nothing
+            // matched was undefined. Only a class type such as string was safe.
+            V result{};
 
-            for (auto item: items)
+            for (const auto& item: items)
             {
                 if (comparator(item.first, key))
                 {
@@ -86,17 +95,18 @@ namespace DNX::Utilities
         }
 
         template<typename K, typename V>
-        static V FindFirstByKey(K key, map<K, V> items)
+        static V FindFirstByKey(const K& key, const map<K, V>& items)
         {
             return FindFirstByKey(key, items, Comparator::DefaultComparator<K>);
         }
 
         template<typename T, typename V>
-        static T FindByValue(V value, map<T, V> items, bool (*comparator)(V, V))
+        static T FindByValue(const V& value, const map<T, V>& items, bool (*comparator)(const V&, const V&))
         {
-            T result;
+            // Value-initialised, for the reason given in FindFirstByKey above.
+            T result{};
 
-            for (auto item: items)
+            for (const auto& item: items)
             {
                 if (comparator(item.second, value))
                 {
@@ -109,7 +119,7 @@ namespace DNX::Utilities
         }
 
         template<typename K, typename V>
-        static K FindByValue(V value, map<K, V> items)
+        static K FindByValue(const V& value, const map<K, V>& items)
         {
             return FindByValue(value, items, Comparator::DefaultComparator<V>);
         }
