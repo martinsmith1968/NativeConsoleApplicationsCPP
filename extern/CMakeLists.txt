@@ -1,7 +1,7 @@
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 
 add_subdirectory(CLI)
-add_subdirectory(gtest)
+#add_subdirectory(gtest)  # removed: GoogleTest is fetched by libs/dnx_utilities/tests
 add_subdirectory(ooid)
 add_subdirectory(stduuid)
 

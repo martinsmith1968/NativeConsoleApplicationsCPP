@@ -1,57 +1,47 @@
-# https://github.com/google/googletest/blob/v1.14.0/docs/quickstart-cmake.md
+# https://github.com/google/googletest/blob/v1.17.0/docs/quickstart-cmake.md
 
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
+BeginProjectCPP(dnx_utilities_tests 1.0 "DNX Utilities unit tests")
 
-project(dnx_utilites_tests)
+# Test binaries are not shipped, so they go to Output.Tests rather than Output.
+# CI verifies that everything in Output is a self-contained application, and the
+# test runner is not one of those.
+set(EXECUTABLE_OUTPUT_PATH "${CMAKE_SOURCE_DIR}/Output.Tests/${CMAKE_BUILD_TYPE}")
 
-# GoogleTest requires at least C++14
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-###############
+# One source of GoogleTest, pinned to a release tag and hash verified. extern/
+# gtest used to download 1.17.0 separately without ever adding it to the build,
+# so the GTest::gtest_main target it was meant to provide never existed, while
+# this file fetched an unrelated 2019 commit.
 include(FetchContent)
 FetchContent_Declare(
         googletest
-        URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
+        URL      https://github.com/google/googletest/archive/refs/tags/v1.17.0.zip
+        URL_HASH SHA256=40d4ec942217dcc84a9ebe2a68584ada7d4a33a8ee958755763278ea1c5e18ff
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
-# For Windows: Prevent overriding the parent project's compiler/linker settings
+# For Windows: prevent overriding the parent project's compiler/linker settings
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
-#######################
 
-
-file(GLOB_RECURSE source_files
-        "*.cpp"
+# CONFIGURE_DEPENDS so adding a test file triggers a reconfigure rather than
+# being silently left out of the build.
+file(GLOB_RECURSE source_files CONFIGURE_DEPENDS
+        ${PROJECT_SOURCE_DIR}/*.cpp
 )
-
-foreach(source_file IN ITEMS ${source_files})
-    message(STATUS "Found : [${PROJECT_NAME}] ${source_file}")
-endforeach()
+ShowFiles("Test" "${source_files}")
 
 add_executable(${PROJECT_NAME} ${source_files})
-target_link_libraries(
-        ${PROJECT_NAME}
+
+target_link_libraries(${PROJECT_NAME}
+        PRIVATE
         GTest::gtest_main
         dnx_utilities
 )
 
+# Registers each TEST() with CTest, so `ctest` reports them individually.
+# Deliberately no custom ALL target running the executable: that would make a
+# failing test a build failure and would duplicate what ctest already does.
 include(GoogleTest)
 gtest_discover_tests(${PROJECT_NAME})
-
-# Execute Tests
-#add_custom_command(
-#        TARGET ${PROJECT_NAME} POST_BUILD
-#        COMMAND ${PROJECT_NAME}
-#        COMMENT "Running Tests..."
-#)
-
-Banner("Running Tests")
-add_custom_target(
-    do_always
-    ALL
-    COMMAND ${PROJECT_NAME}
-    COMMENT "Running Tests..."
-    DEPENDS ${PROJECT_NAME}
-)

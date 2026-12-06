@@ -216,6 +216,14 @@ jobs:
         shell: msys2 {0}
         run: cmake --build "build/$BUILD_PRESET"
 
+      # The matching test preset sets outputOnFailure, so a failure prints the
+      # assertion rather than just the test name. Test binaries build into
+      # Output.Tests, which keeps them out of the verification and packaging
+      # steps below - those are for shipped applications only.
+      - name: Test
+        shell: msys2 {0}
+        run: ctest --preset "$BUILD_PRESET"
+
       # Guards the two properties that are easy to lose silently: the output must
       # be 64-bit, and must not import the MinGW runtime DLLs.
       #

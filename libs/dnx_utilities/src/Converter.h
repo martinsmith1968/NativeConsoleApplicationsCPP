@@ -69,9 +69,9 @@ namespace DNX::Utilities
 
         static bool ToBool(const string &value, bool caseSensitive);
 
-        static bool ToBool(const string &value, map<string, bool> bool_map);
+        static bool ToBool(const string &value, const map<string, bool>& bool_map);
 
-        static bool ToBool(const string &value, map<string, bool> bool_map, bool caseSensitive);
+        static bool ToBool(const string &value, const map<string, bool>& bool_map, bool caseSensitive);
 
         static string ToText(bool value);
 
@@ -85,10 +85,10 @@ namespace DNX::Utilities
 
         static bool ToDate(const string &value, tm *date);
 
-        static bool ToDate(const string &value, tm *date, list<string> formats);
+        static bool ToDate(const string &value, tm *date, const list<string>& formats);
 
         static bool ToDateTime(const string &value, tm *datetime);
 
-        static bool ToDateTime(const string &value, tm *datetime, list<string> date_formats, list<string> time_formats);
+        static bool ToDateTime(const string &value, tm *datetime, const list<string>& date_formats, const list<string>& time_formats);
     };
 }

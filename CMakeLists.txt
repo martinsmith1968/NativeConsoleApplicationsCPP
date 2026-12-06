@@ -8,6 +8,10 @@ project(NativeConsoleApps)
 
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 
+# Provides enable_testing() and the BUILD_TESTING option. Without this, ctest
+# has nothing registered against it no matter what the test subdirectory does.
+include(CTest)
+
 add_subdirectory("extern")
 add_subdirectory("libs")
 add_subdirectory("apps")

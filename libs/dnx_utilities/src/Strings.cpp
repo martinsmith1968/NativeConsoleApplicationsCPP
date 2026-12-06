@@ -17,7 +17,7 @@ bool Strings::IsNullOrWhiteSpace(const std::string* str)
 
 bool Strings::IsEmpty(const std::string& str)
 {
-    return str.length() == 0;
+    return str.empty();
 }
 
 bool Strings::IsEmptyOrWhiteSpace(const std::string& str)
@@ -25,13 +25,11 @@ bool Strings::IsEmptyOrWhiteSpace(const std::string& str)
     if (IsEmpty(str))
         return true;
 
-    for (auto ch : str)
-    {
-        if (!isspace(ch) && !isblank(ch) && !iscntrl(ch))
-            return false;
-    }
-
-    return true;
+    return std::all_of(str.begin(), str.end(), [](const char ch)
+        {
+            return isspace(ch) || isblank(ch) || iscntrl(ch);
+        }
+    );
 }
 
 string Strings::Trim(const string& str, const char removeChar)
@@ -59,32 +57,6 @@ string Strings::RTrim(const string& str, const char removeChar)
     }
 
     return str.substr(0, last + 1);
-}
-
-// trim from start
-// https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
-inline std::string Strings::ltrim(const std::string &value) {
-    std::string str = value;
-    str.erase(str.begin(), std::find_if(str.begin(), str.end(), [](unsigned char ch) {
-        return !std::isspace(ch);
-        }));
-    return str;
-}
-
-// trim from end (in place)
-// https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
-inline std::string Strings::rtrim(const std::string &value) {
-    std::string str = value;
-    str.erase(std::find_if(str.rbegin(), str.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-        }).base(), str.end());
-    return str;
-}
-
-// trim from both ends (in place)
-// https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
-inline std::string Strings::trim(const std::string &value) {
-    return ltrim(rtrim(value));
 }
 
 string Strings::Replace(const string& text, const string& search, const string& replace, bool caseSensitive)
@@ -143,7 +115,7 @@ string Strings::ToUpper(const string& text)
 
 string Strings::Left(const string& text, const size_t length)
 {
-    const auto text_length = text.length() > 0 && text.length() > length
+    const auto text_length = !text.empty() && text.length() > length
         ? length
         : text.length();
 
@@ -152,7 +124,7 @@ string Strings::Left(const string& text, const size_t length)
 
 string Strings::Right(const string& text, const size_t length)
 {
-    const auto text_length = text.length() > 0 && text.length() > length
+    const auto text_length = !text.empty() && text.length() > length
         ? length
         : text.length();
 
@@ -161,11 +133,20 @@ string Strings::Right(const string& text, const size_t length)
 
 bool Strings::Contains(const string& text, const string& search)
 {
-    const auto pos = search.length() > 0
-        ? text.find(search)
-        : string::npos;
+    return Contains(text, search, true);
+}
 
-    return pos != string::npos;
+// The three argument overload was declared in Strings.h but never defined, so
+// any caller outside this file failed to link. Case folding matches Equals().
+bool Strings::Contains(const string& text, const string& search, const bool caseSensitive)
+{
+    if (search.empty())
+        return false;
+
+    if (caseSensitive)
+        return text.find(search) != string::npos;
+
+    return ToLower(text).find(ToLower(search)) != string::npos;
 }
 
 /*
@@ -235,7 +216,7 @@ string Strings::JoinText(const list<string>& list, const string& delimiter)
 
 bool Strings::StartsWith(const string& str, const string& prefix)
 {
-    if (str.length() < prefix.length() || prefix.length() < 1)
+    if (str.length() < prefix.length() || prefix.empty())
         return false;
 
     return Left(str, prefix.length()) == prefix;
@@ -243,7 +224,7 @@ bool Strings::StartsWith(const string& str, const string& prefix)
 
 bool Strings::EndsWith(const string& str, const string& suffix)
 {
-    if (str.length() < suffix.length() || suffix.length() < 1)
+    if (str.length() < suffix.length() || suffix.empty())
         return false;
 
     return Right(str, suffix.length()) == suffix;
@@ -321,7 +302,7 @@ string Strings::RemoveStartsAndEndsWith(const string& str, const string& prefix,
 
 string Strings::Before(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.find(marker)
         : string::npos;
 
@@ -332,7 +313,7 @@ string Strings::Before(const string& text, const string& marker)
 
 string Strings::After(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.find(marker)
         : string::npos;
 
@@ -343,7 +324,7 @@ string Strings::After(const string& text, const string& marker)
 
 string Strings::BeforeLast(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.rfind(marker)
         : string::npos;
 
@@ -354,7 +335,7 @@ string Strings::BeforeLast(const string& text, const string& marker)
 
 string Strings::AfterLast(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.rfind(marker)
         : string::npos;
 

@@ -21,4 +21,7 @@ target_sources(${PROJECT_NAME} PRIVATE ${resource_files})
 target_include_directories (${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Process Tests
-#add_subdirectory("tests")
+# BUILD_TESTING comes from include(CTest) at the root and defaults to ON.
+if(BUILD_TESTING)
+    add_subdirectory("tests")
+endif()

@@ -32,7 +32,7 @@ bool Converter::IsBool(const string& value, const map<string, bool>& custom_bool
     return IsBool(value, custom_bool_map, false);
 }
 
-bool Converter::IsBool(const string& value, const map<string, bool>& custom_bool_map, bool caseSensitive)
+bool Converter::IsBool(const string& value, const map<string, bool>& custom_bool_map, const bool caseSensitive)
 {
     const auto keys = Maps::KeysToList(custom_bool_map);
 
@@ -44,12 +44,11 @@ bool Converter::IsLong(const string& value)
     if (value.empty())
         return false;
 
-    auto trimmedValue = Strings::Trim(value);
-    if (value.empty() || !isdigit(trimmedValue[0]))
+    if (const auto trimmedValue = Strings::Trim(value); value.empty() || !isdigit(trimmedValue[0]))
         return false;
 
-    char* p = 0;
-    auto parsed = strtol(value.c_str(), &p, 10);
+    char* p = nullptr;
+    strtol(value.c_str(), &p, 10);
 
     return (p != value.c_str());
 }
@@ -59,7 +58,7 @@ bool Converter::IsInt(const string& value)
     if (!IsLong(value))
         return false;
 
-    auto parsed = ToLong(value);
+    const auto parsed = ToLong(value);
 
     return parsed <= INT_MAX;
 }
@@ -70,7 +69,7 @@ bool Converter::IsDouble(const string& value)
         return false;
 
     char* p;
-    auto parsed = strtod(value.c_str(), &p);
+    strtod(value.c_str(), &p);
 
     return (p != value.c_str());
 }
@@ -102,21 +101,37 @@ bool Converter::ToBool(const string& value)
     return ToBool(value, _default_bool_map);
 }
 
-bool Converter::ToBool(const string& value, bool caseSensitive)
+bool Converter::ToBool(const string& value, const bool caseSensitive)
 {
-    return IsBool(value, _default_bool_map, caseSensitive);
+    return ToBool(value, _default_bool_map, caseSensitive);
 }
 
-bool Converter::ToBool(const string& value, const map<string, bool> bool_map)
+bool Converter::ToBool(const string& value, const map<string, bool>& bool_map)
 {
-    return IsBool(value, bool_map, true);
+    // Case-insensitive to match IsBool: anything IsBool() accepts should
+    // convert, and IsBool() ignores case by default.
+    return ToBool(value, bool_map, false);
 }
 
-bool Converter::ToBool(const string& value, const map<string, bool> bool_map, bool caseSensitive)
+//------------------------------------------------------------------------------
+// Convert a recognised boolean word to the value it is mapped to.
+//
+// Every overload of this used to return IsBool() or IsOneOf() - that is,
+// whether the word was a *recognised* boolean rather than the boolean it
+// stands for - so ToBool("false") came back true.
+//
+// An unrecognised value has no boolean to return and there is no error
+// channel, so it yields false. Call IsBool() first when the difference
+// between "false" and "not a boolean" matters.
+bool Converter::ToBool(const string& value, const map<string, bool>& bool_map, const bool caseSensitive)
 {
-    const auto keys = Maps::KeysToList(bool_map);
+    for (const auto& [fst, snd] : bool_map)
+    {
+        if (Strings::Equals(fst, value, caseSensitive))
+            return snd;
+    }
 
-    return ListUtils::IsOneOf(value, keys, caseSensitive);
+    return false;
 }
 
 string Converter::ToText(bool value)
@@ -174,13 +189,13 @@ bool Converter::ToDate(const string& value, tm* date)
     return Converter::ToDate(value, date, _default_date_formats);
 }
 
-bool Converter::ToDate(const string& value, tm* date, list<string> formats)
+bool Converter::ToDate(const string& value, tm* date, const list<string>& formats)
 {
     tm parsed { };
 
-    for (auto date_format = formats.begin(); date_format != formats.end(); ++date_format)
+    for (auto & format : formats)
     {
-        if (strptime(value.c_str(), date_format->c_str(), &parsed) != nullptr)
+        if (strptime(value.c_str(), format.c_str(), &parsed) != nullptr)
         {
             *date = parsed;
 
@@ -196,15 +211,15 @@ bool Converter::ToDateTime(const string& value, tm* datetime)
     return ToDateTime(value, datetime, _default_date_formats, _default_time_formats);
 }
 
-bool Converter::ToDateTime(const string& value, tm* datetime, list<string> date_formats, list<string> time_formats)
+bool Converter::ToDateTime(const string& value, tm* datetime, const list<string>& date_formats, const list<string>& time_formats)
 {
     tm parsed { };
 
-    for (auto date_format = date_formats.begin(); date_format != date_formats.end(); ++date_format)
+    for (auto & date_format : date_formats)
     {
-        for (auto time_format = time_formats.begin(); time_format != time_formats.end(); ++time_format)
+        for (auto & time_format : time_formats)
         {
-            auto format = *date_format + " " + *time_format;
+            auto format = (date_format + " ") + time_format;
 
             if (strptime(value.c_str(), format.c_str(), &parsed) != nullptr)
             {

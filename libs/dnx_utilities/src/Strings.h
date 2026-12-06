@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cctype>
 #include <list>
 #include <string>
 
@@ -19,9 +21,32 @@ namespace DNX::Utilities
         static string LTrim(const string& str, char removeChar = ' ');
         static string RTrim(const string& str, char removeChar = ' ');
 
-        static inline std::string ltrim(const std::string &value);
-        static inline std::string rtrim(const std::string &value);
-        static inline std::string trim(const std::string &value);
+        // Defined here, not in Strings.cpp. They are inline, so every
+        // translation unit that calls them needs the body; with the bodies in
+        // the .cpp nothing outside it could link against them.
+        // https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
+        static std::string ltrim(const std::string& value)
+        {
+            std::string str = value;
+            str.erase(str.begin(), std::find_if(str.begin(), str.end(), [](unsigned char ch) {
+                return !std::isspace(ch);
+                }));
+            return str;
+        }
+
+        static std::string rtrim(const std::string& value)
+        {
+            std::string str = value;
+            str.erase(std::find_if(str.rbegin(), str.rend(), [](unsigned char ch) {
+                return !std::isspace(ch);
+                }).base(), str.end());
+            return str;
+        }
+
+        static std::string trim(const std::string& value)
+        {
+            return ltrim(rtrim(value));
+        }
 
         static string Replace(const string& text, const string& search, const string& replace, bool caseSensitive = true);
 
