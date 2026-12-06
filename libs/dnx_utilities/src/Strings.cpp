@@ -359,6 +359,13 @@ string Strings::BetweenInner(const string& text, const string& firstMarker, cons
     return Before(AfterLast(text, firstMarker), secondMarker);
 }
 
+// Declared in Strings.h but never defined, so any caller failed to link.
+// Delegates the way the Between and BetweenOuter single-marker overloads do.
+string Strings::BetweenInner(const string& text, const string& firstAndSecondMarker)
+{
+    return BetweenInner(text, firstAndSecondMarker, firstAndSecondMarker);
+}
+
 string Strings::BetweenOuter(const string& text, const string& firstMarker, const string& secondMarker)
 {
     return BeforeLast(After(text, firstMarker), secondMarker);

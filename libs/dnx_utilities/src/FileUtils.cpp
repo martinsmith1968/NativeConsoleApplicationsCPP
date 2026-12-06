@@ -44,7 +44,7 @@ const FileSystemSettings& FileSystemSettings::Current = FileSystemSettings::Linu
 
 string FileUtils::GetFileNameOnly(const string& filePath, const FileSystemSettings& fileSystemSettings)
 {
-    auto fileName = GetFileNameAndExtension(filePath);
+    auto fileName = GetFileNameAndExtension(filePath, fileSystemSettings);
 
     const auto lastFileExtSep = fileName.find_last_of(fileSystemSettings.FILE_EXTENSION_SEPARATOR);
     if (lastFileExtSep != string::npos)
