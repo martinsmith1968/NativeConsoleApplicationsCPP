@@ -50,7 +50,14 @@ namespace DNX::Utilities
 
         static bool IsDouble(const string &value);
 
+        // Without a set of permitted names this can only answer whether the
+        // value is written the way an enum value is written - an integer or
+        // an identifier. Pass the names to check against a particular enum.
         static bool IsEnum(const string &value);
+
+        static bool IsEnum(const string &value, const list<string>& enumNames);
+
+        static bool IsEnum(const string &value, const list<string>& enumNames, bool caseSensitive);
 
         static bool IsDate(const string &value);
 

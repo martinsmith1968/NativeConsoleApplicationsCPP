@@ -5,12 +5,41 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#include <cctype>
+#include <cerrno>
+#include <climits>
+#include <cstdlib>
 
 #include "Maps.h"
 #include "Strings.h"
 #include "ListUtils.h"
 
 using namespace DNX::Utilities;
+
+namespace
+{
+    // An enum constant is spelled like a C++ identifier: a letter or an
+    // underscore first, then letters, digits or underscores.
+    //
+    // Characters are widened to unsigned char before reaching <cctype> -
+    // passing a negative char to those functions is undefined, which bites on
+    // any non-ASCII input.
+    bool IsIdentifier(const string& value)
+    {
+        if (value.empty())
+            return false;
+
+        if (const auto first = static_cast<unsigned char>(value.front());
+            std::isalpha(first) == 0 && first != '_')
+            return false;
+
+        return std::all_of(value.begin(), value.end(), [](const char ch)
+        {
+            const auto character = static_cast<unsigned char>(ch);
+            return std::isalnum(character) != 0 || character == '_';
+        });
+    }
+}
 
 bool Converter::IsChar(const string& value)
 {
@@ -39,18 +68,31 @@ bool Converter::IsBool(const string& value, const map<string, bool>& custom_bool
     return ListUtils::IsOneOf(value, keys, caseSensitive);
 }
 
+//------------------------------------------------------------------------------
+// Whether the whole value is a long.
+//
+// This used to return "p != value.c_str()", which only asks whether strtol
+// consumed *anything*. strtol stops at the first character it cannot use, so
+// "12abc" parsed as 12 and the function said yes - which is how IsEnum came
+// to accept "12abc". It also rejected a leading sign, because it required the
+// first character to be a digit, and passed a possibly-negative char to
+// isdigit, which is undefined.
 bool Converter::IsLong(const string& value)
 {
-    if (value.empty())
+    const auto trimmedValue = Strings::Trim(value);
+
+    if (trimmedValue.empty())
         return false;
 
-    if (const auto trimmedValue = Strings::Trim(value); value.empty() || !isdigit(trimmedValue[0]))
-        return false;
+    const auto* start = trimmedValue.c_str();
+    char* end = nullptr;
 
-    char* p = nullptr;
-    strtol(value.c_str(), &p, 10);
+    errno = 0;
+    strtol(start, &end, 10);
 
-    return (p != value.c_str());
+    // Every character has to have been consumed, and the value has to fit.
+    return end == start + trimmedValue.length()
+        && errno != ERANGE;
 }
 
 bool Converter::IsInt(const string& value)
@@ -60,7 +102,9 @@ bool Converter::IsInt(const string& value)
 
     const auto parsed = ToLong(value);
 
-    return parsed <= INT_MAX;
+    // The lower bound matters now that a leading sign is accepted.
+    return parsed >= INT_MIN
+        && parsed <= INT_MAX;
 }
 
 bool Converter::IsDouble(const string& value)
@@ -74,9 +118,32 @@ bool Converter::IsDouble(const string& value)
     return (p != value.c_str());
 }
 
+//------------------------------------------------------------------------------
+// Whether a string could denote an enum value.
+//
+// This used to be "!value.empty() || IsInt(value)", which is true for every
+// non-empty string - " ", "!!!" and "12abc" all passed - and whose second
+// operand was unreachable anyway, because the first had already short
+// circuited.
+//
+// Without the set of permitted names, the only answerable question is the
+// general one: an enum value is written either as its underlying integer or
+// as an identifier. Use the overload taking the names to check a value
+// against a particular enum.
 bool Converter::IsEnum(const string& value)
 {
-    return !value.empty() || IsInt(value);
+    return IsInt(value) || IsIdentifier(value);
+}
+
+bool Converter::IsEnum(const string& value, const list<string>& enumNames)
+{
+    // Case-insensitive by default, as IsBool is.
+    return IsEnum(value, enumNames, false);
+}
+
+bool Converter::IsEnum(const string& value, const list<string>& enumNames, const bool caseSensitive)
+{
+    return ListUtils::IsOneOf(value, enumNames, caseSensitive);
 }
 
 bool Converter::IsDate(const string& value)

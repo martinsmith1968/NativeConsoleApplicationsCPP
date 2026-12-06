@@ -171,3 +171,153 @@ TEST(Converter_Char, ToCharReturnsTheFirstCharacter)
     EXPECT_EQ('a', Converter::ToChar("a"));
     EXPECT_EQ('a', Converter::ToChar("abc"));
 }
+
+//------------------------------------------------------------------------------
+// IsEnum
+//
+// Used to be "!value.empty() || IsInt(value)", so it accepted every non-empty
+// string. These are the cases that used to pass and should not.
+//------------------------------------------------------------------------------
+
+TEST(Converter_IsEnum, RejectsStringsThatAreNotWrittenLikeAnEnumValue)
+{
+    EXPECT_FALSE(Converter::IsEnum(" "));
+    EXPECT_FALSE(Converter::IsEnum("!!!"));
+    EXPECT_FALSE(Converter::IsEnum("12abc"));
+    EXPECT_FALSE(Converter::IsEnum("has space"));
+    EXPECT_FALSE(Converter::IsEnum("-"));
+    EXPECT_FALSE(Converter::IsEnum("a-b"));
+}
+
+TEST(Converter_IsEnum, RejectsAnEmptyString)
+{
+    EXPECT_FALSE(Converter::IsEnum(""));
+}
+
+TEST(Converter_IsEnum, AcceptsAnIdentifier)
+{
+    EXPECT_TRUE(Converter::IsEnum("Standard"));
+    EXPECT_TRUE(Converter::IsEnum("_hidden"));
+    EXPECT_TRUE(Converter::IsEnum("Mode2"));
+    EXPECT_TRUE(Converter::IsEnum("A"));
+    EXPECT_TRUE(Converter::IsEnum("SCREAMING_CASE"));
+}
+
+TEST(Converter_IsEnum, AcceptsTheUnderlyingInteger)
+{
+    EXPECT_TRUE(Converter::IsEnum("0"));
+    EXPECT_TRUE(Converter::IsEnum("42"));
+}
+
+//------------------------------------------------------------------------------
+// IsEnum against a known set of names, which is the question usually worth
+// asking. Mirrors the IsBool overloads.
+//------------------------------------------------------------------------------
+
+TEST(Converter_IsEnum, ChecksAgainstTheGivenNames)
+{
+    const std::list<std::string> names { "Standard", "Kashmir" };
+
+    EXPECT_TRUE(Converter::IsEnum("Standard", names));
+    EXPECT_TRUE(Converter::IsEnum("Kashmir", names));
+    EXPECT_FALSE(Converter::IsEnum("Other", names));
+
+    // An identifier that is not one of these names is still not this enum,
+    // even though the no-argument overload would accept it.
+    EXPECT_TRUE(Converter::IsEnum("Other"));
+}
+
+TEST(Converter_IsEnum, IgnoresCaseAgainstNamesByDefault)
+{
+    const std::list<std::string> names { "Standard", "Kashmir" };
+
+    EXPECT_TRUE(Converter::IsEnum("STANDARD", names));
+    EXPECT_TRUE(Converter::IsEnum("standard", names));
+}
+
+TEST(Converter_IsEnum, HonoursCaseSensitivityAgainstNames)
+{
+    const std::list<std::string> names { "Standard", "Kashmir" };
+
+    EXPECT_TRUE(Converter::IsEnum("Standard", names, true));
+    EXPECT_FALSE(Converter::IsEnum("STANDARD", names, true));
+    EXPECT_TRUE(Converter::IsEnum("STANDARD", names, false));
+}
+
+TEST(Converter_IsEnum, HandlesAnEmptyNameList)
+{
+    const std::list<std::string> names {};
+
+    EXPECT_FALSE(Converter::IsEnum("Standard", names));
+}
+
+//------------------------------------------------------------------------------
+// IsLong / IsInt / ToLong / ToInt
+//
+// IsLong used to ask only whether strtol had consumed anything, so a string
+// with a numeric prefix passed. That is what made IsEnum accept "12abc".
+//------------------------------------------------------------------------------
+
+TEST(Converter_IsLong, RequiresTheWholeValueToBeNumeric)
+{
+    EXPECT_TRUE(Converter::IsLong("12"));
+    EXPECT_FALSE(Converter::IsLong("12abc"));
+    EXPECT_FALSE(Converter::IsLong("abc12"));
+    EXPECT_FALSE(Converter::IsLong("12.5"));
+    EXPECT_FALSE(Converter::IsLong("1 2"));
+}
+
+TEST(Converter_IsLong, AcceptsASignedValue)
+{
+    EXPECT_TRUE(Converter::IsLong("-5"));
+    EXPECT_TRUE(Converter::IsLong("+5"));
+}
+
+TEST(Converter_IsLong, IgnoresSurroundingWhitespace)
+{
+    EXPECT_TRUE(Converter::IsLong("  12  "));
+}
+
+TEST(Converter_IsLong, RejectsEmptyAndNonNumeric)
+{
+    EXPECT_FALSE(Converter::IsLong(""));
+    EXPECT_FALSE(Converter::IsLong("   "));
+    EXPECT_FALSE(Converter::IsLong("abc"));
+    EXPECT_FALSE(Converter::IsLong("-"));
+}
+
+TEST(Converter_IsLong, RejectsAValueTooLargeToHold)
+{
+    EXPECT_FALSE(Converter::IsLong("99999999999999999999999999"));
+}
+
+TEST(Converter_IsInt, BoundsTheValueBothWays)
+{
+    EXPECT_TRUE(Converter::IsInt("0"));
+    EXPECT_TRUE(Converter::IsInt("-2147483648"));
+    EXPECT_TRUE(Converter::IsInt("2147483647"));
+    EXPECT_FALSE(Converter::IsInt("2147483648"));
+    EXPECT_FALSE(Converter::IsInt("-2147483649"));
+}
+
+TEST(Converter_ToLong, ConvertsOrReturnsZero)
+{
+    EXPECT_EQ(12, Converter::ToLong("12"));
+    EXPECT_EQ(-12, Converter::ToLong("-12"));
+    EXPECT_EQ(0, Converter::ToLong("abc"));
+    EXPECT_EQ(0, Converter::ToLong("12abc"));
+}
+
+TEST(Converter_ToInt, ConvertsOrReturnsZero)
+{
+    EXPECT_EQ(12, Converter::ToInt("12"));
+    EXPECT_EQ(-12, Converter::ToInt("-12"));
+    EXPECT_EQ(0, Converter::ToInt("abc"));
+}
+
+TEST(Converter_IsNumeric, AcceptsIntegersAndDecimals)
+{
+    EXPECT_TRUE(Converter::IsNumeric("12"));
+    EXPECT_TRUE(Converter::IsNumeric("12.5"));
+    EXPECT_FALSE(Converter::IsNumeric("abc"));
+}
