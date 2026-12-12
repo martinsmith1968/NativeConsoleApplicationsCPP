@@ -2,8 +2,8 @@ include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
 BeginProjectCPP(PathList 1.3 "Display the defined directories of PATH")
-SetProjectCompanyName("DNX Solutions")
-SetProjectCopyright("Copyright (c) DNX Solutions 2001-{CURRENTYEAR}")
+SetProjectCompanyName("Martin Smith")
+SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2001-{CURRENTYEAR}")
 SetProjectIcon("assets/folder.ico")
 
 WriteAppDetailsHeader()
