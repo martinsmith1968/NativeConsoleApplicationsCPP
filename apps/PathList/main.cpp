@@ -84,7 +84,7 @@ int main(const int argc, char* argv[])
             if (Strings::Trim(element).empty())
             {
                 indicator = options.EmptyIndicator;
-                summary.AddEmptyDirectory(element);
+                summary.AddEmptyDirectory();
             }
             else if (options.CheckForDirectoryExists && !std::filesystem::is_directory(element))
             {

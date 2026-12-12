@@ -42,7 +42,13 @@ public:
         AddUnique(this->DuplicateDirectories, directory);
     }
 
-    void AddEmptyDirectory(const string& directory)
+    // Counted rather than collected, unlike the two above, and so takes no
+    // directory. Every empty entry has the same value - that is what makes it
+    // empty - so a collection of them could only ever hold one, while each one
+    // is a separate fault at a separate position in the variable. The argument
+    // this used to take was accepted and then ignored, which read as though
+    // these were deduplicated the way the others are.
+    void AddEmptyDirectory()
     {
         this->EmptyDirectoriesCount++;
     }
