@@ -5,7 +5,7 @@ env:
   PRIMARY_BRANCH_NAME: main
   BRANCH_PREFIX_RELEASE_CANDIDATE: rc/
   PROJECT_NAME: NativeConsoleApplicationsCPP
-  # No version number here. They all live in version.env at the repository
+  # No version number here. They all live in version.properties at the repository
   # root: the setup job loads that file into the environment, and the CMake
   # build reads the same file through ReadVersionEnv().
   BUILD_PRESET: release
@@ -38,12 +38,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Needed only for version.env - every condition below comes from the
+      # Needed only for version.properties - every condition below comes from the
       # event context rather than the tree.
       - name: Checkout
         uses: actions/checkout@v7
 
-      # version.env is KEY=VALUE so that this step needs no parser: the lines
+      # version.properties is KEY=VALUE so that this step needs no parser: the lines
       # become environment variables as they stand.
       #
       # Each line is trimmed before being filtered, which is what lets the file
@@ -53,7 +53,7 @@ jobs:
       # corrupt $GITHUB_ENV.
       - name: Load versions
         run: >-
-          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' version.env
+          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' version.properties
           | grep -E '^[A-Za-z_][A-Za-z0-9_]*='
           >> "$GITHUB_ENV"
 

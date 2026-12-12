@@ -19,7 +19,7 @@ macro(SetProjectIcon iconFileName)
 endmacro()
 
 # No project here states its own version number. They all carry the same one -
-# APP_VERSION from version.env - because they are released together, and
+# APP_VERSION from version.properties - because they are released together, and
 # CI and a local build therefore read it from the same place.
 macro(ResolveProjectVersion)
     if(NOT APP_VERSION)
@@ -30,7 +30,7 @@ macro(ResolveProjectVersion)
 
     set(resolvedVersion "${APP_VERSION}")
 
-    # version.env carries major.minor only. The remaining two fields identify
+    # version.properties carries major.minor only. The remaining two fields identify
     # the build, which only CI knows: with them a shipped executable reports
     # <version>.<yyjjj>.<run><attempt> and can be traced back to the run and the
     # release zip it was packaged into. A local build leaves them unset, and
@@ -76,7 +76,7 @@ macro(BuildBestVersionNumber)
     string(REPLACE "." "," APP_RESOURCE_VERSION_FULL "${APP_VERSION_FULL}")
 
     # ProductVersion is the repository's version rather than the applications',
-    # which version.env lets move independently. The last two fields are the
+    # which version.properties lets move independently. The last two fields are the
     # same build identity either way: that is what ties a shipped exe to the
     # release zip it was packaged into.
     set(APP_PRODUCT_VERSION_FULL "${PRODUCT_VERSION}.${patch}.${tweak}")

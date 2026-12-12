@@ -75,7 +75,7 @@ Presets are `debug`, `release` and `minsize`; binaries land in
 
 ### Versions
 
-Every version number in this repository is written in one file, `version.env`:
+Every version number in this repository is written in one file, `version.properties`:
 
 ```
 APP_VERSION=2.0

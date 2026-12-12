@@ -105,7 +105,7 @@ endmacro()
 ########################################################################################################################
 ## Versions
 ##
-## version.env at the repository root is the single place a version number is
+## version.properties at the repository root is the single place a version number is
 ## written. This reads it into CMake variables of the same name, while the CI
 ## workflow appends the same lines to $GITHUB_ENV - so a release and a local
 ## build cannot disagree about what version they are.
@@ -115,11 +115,11 @@ endmacro()
 # a macro rather than a function so the variables land in the caller's scope,
 # from where every project below inherits them.
 macro(ReadVersionEnv)
-    set(versionEnvFile "${CMAKE_SOURCE_DIR}/version.env")
+    set(versionFile "${CMAKE_SOURCE_DIR}/version.properties")
 
-    if(NOT EXISTS "${versionEnvFile}")
+    if(NOT EXISTS "${versionFile}")
         message(FATAL_ERROR
-                "No ${versionEnvFile}. Every version in this repository comes from that file; "
+                "No ${versionFile}. Every version in this repository comes from that file; "
                 "there is no default to fall back to.")
     endif()
 
@@ -128,40 +128,40 @@ macro(ReadVersionEnv)
     # rest of the repository or LF as a Linux CI runner would write it. An
     # untrimmed CR would otherwise end up inside a version string, where it
     # survives into the generated .rc and is invisible in the error.
-    file(STRINGS "${versionEnvFile}" versionEnvLines)
-    foreach(versionEnvLine IN LISTS versionEnvLines)
-        string(REGEX REPLACE "\r" "" versionEnvLine "${versionEnvLine}")
-        string(STRIP "${versionEnvLine}" versionEnvLine)
+    file(STRINGS "${versionFile}" versionLines)
+    foreach(versionLine IN LISTS versionLines)
+        string(REGEX REPLACE "\r" "" versionLine "${versionLine}")
+        string(STRIP "${versionLine}" versionLine)
 
-        if(versionEnvLine MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+        if(versionLine MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
             # Taken out of CMAKE_MATCH_* immediately: the validation below is
             # itself a MATCHES, and would overwrite them.
-            set(versionEnvName "${CMAKE_MATCH_1}")
-            string(STRIP "${CMAKE_MATCH_2}" versionEnvValue)
+            set(versionName "${CMAKE_MATCH_1}")
+            string(STRIP "${CMAKE_MATCH_2}" versionValue)
 
             # major.minor, digits only. CI appends the build date and run number
             # as the remaining two fields, and a Windows version resource has
             # exactly four to put them in - anything longer here produces a
             # malformed .rc that windres reports a long way from the cause.
-            if(NOT versionEnvValue MATCHES "^[0-9]+\.[0-9]+$")
+            if(NOT versionValue MATCHES "^[0-9]+\.[0-9]+$")
                 message(FATAL_ERROR
-                        "version.env: ${versionEnvName} is '${versionEnvValue}', "
+                        "version.properties: ${versionName} is '${versionValue}', "
                         "which is not major.minor with digits only.")
             endif()
 
-            set(${versionEnvName} "${versionEnvValue}")
-            StatusMessage("Version : ${versionEnvName} = ${versionEnvValue}")
+            set(${versionName} "${versionValue}")
+            StatusMessage("Version : ${versionName} = ${versionValue}")
         endif()
     endforeach()
 
     if(NOT APP_VERSION)
         message(FATAL_ERROR
-                "${versionEnvFile} defines no APP_VERSION, which is the version every "
+                "${versionFile} defines no APP_VERSION, which is the version every "
                 "application and library in this repository carries.")
     endif()
     if(NOT PRODUCT_VERSION)
         message(FATAL_ERROR
-                "${versionEnvFile} defines no PRODUCT_VERSION, which is the version of "
+                "${versionFile} defines no PRODUCT_VERSION, which is the version of "
                 "the repository as a whole - what gets tagged and released.")
     endif()
 endmacro()
