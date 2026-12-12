@@ -39,39 +39,29 @@ These include :
 
 ## Building
 
-### Toolchain requirement
+### Static linking
 
-The apps are linked statically so that each one is a single self-contained
-64-bit `.exe` with no runtime DLLs beside it. That requires a **UCRT-based
-MinGW toolchain**.
+The apps are linked statically, so each one is a single self-contained 64-bit
+`.exe` with no runtime DLLs beside it: no `libstdc++-6.dll`, no
+`libgcc_s_seh-1.dll`, no `libwinpthread-1.dll`. Only the C runtime is dynamic,
+and that ships with Windows.
 
-Static `libwinpthread.a` references `__intrinsic_setjmpex`, and that symbol
-exists only in the UCRT libraries. An msvcrt-default toolchain therefore
-cannot satisfy it, and linking fails with:
+This works with the **MinGW bundled with CLion** and with **MSYS2's `ucrt64`**
+(which CI uses). The two need different link lines, so `cmake/cpp_defaults.cmake`
+links a small program at configure time to decide which:
 
-```
-undefined reference to `__intrinsic_setjmpex'
-undefined reference to `__ms_vsnprintf'
-```
+- Where plain `-static` links, it is used.
+- Where it does not - the CLion bundle, whose static `libmsvcrt.a` is missing
+  `__ms_vsnprintf` - libstdc++, libgcc and winpthread are linked statically by
+  name instead, with `__intrinsic_setjmpex` aliased to the `_setjmpex` the
+  bundle actually provides.
 
-**The MinGW bundled with CLion is an msvcrt build and cannot be used for
-release builds.** Point CLion's toolchain at a UCRT one instead
-(Settings > Build, Execution, Deployment > Toolchains). MinGW-Builds ucrt
-variants and MSYS2's `ucrt64` environment both qualify.
+Neither branch falls back to a dynamically linked build. If neither can link,
+the build fails. The reasoning behind each flag is in the comments at the top of
+`cmake/cpp_defaults.cmake`.
 
-CMake probes this at configure time rather than letting it fail later at link:
-
-- By default an unsuitable toolchain gets a **warning** and a dynamically
-  linked build, so working in an IDE is never blocked. Those executables need
-  the MinGW runtime DLLs on `PATH` to run.
-- The `release` and `minsize` presets set `REQUIRE_SELF_CONTAINED=ON`, making
-  it a **hard error**, so a release build cannot quietly produce executables
-  that need DLLs beside them.
-
-To skip static linking entirely, configure with `-DBUILD_SELF_CONTAINED=OFF`.
-
-> If you switch toolchains, delete the build directory first - the probe result
-> is cached, so a stale cache will keep reporting the old answer.
+> If you switch toolchains, delete the build directory first - the decision is
+> cached, so a stale cache will keep reporting the old answer.
 
 ### Command line
 

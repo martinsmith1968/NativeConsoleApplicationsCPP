@@ -177,6 +177,31 @@ jobs:
       # tools always agree, and so the runner image CMake version does not
       # matter (this project requires 4.0.2+).
       - name: Set up MSYS2 UCRT64 toolchain
+        id: msys2
+        continue-on-error: true
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      # setup-msys2 caches its installation by default, but a cache miss sends
+      # pacman to the MSYS2 mirrors, and a run has already been lost to one of
+      # them stalling mid-sync:
+      #
+      #   error: failed retrieving file 'msys.db.sig' from mirror.msys2.org :
+      #          Operation too slow. Less than 1 bytes/sec transferred
+      #   error: failed to synchronize all databases (download library error)
+      #
+      # Nothing about that is this project's doing and it succeeds on a plain
+      # re-run, so the attempt above is allowed to fail and this one repeats it.
+      # continue-on-error hides nothing: this step runs only when the job was
+      # already lost, and a second failure here still fails it.
+      - name: Set up MSYS2 UCRT64 toolchain (retry)
+        if: steps.msys2.outcome == 'failure'
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -204,10 +229,9 @@ jobs:
           cmake --version | sed -n 1p
           ninja --version
 
-      # Release only; CI never builds Debug. The release preset sets
-      # REQUIRE_SELF_CONTAINED=ON, so this fails outright on a toolchain that
-      # cannot link statically rather than producing executables that need DLLs
-      # beside them.
+      # Release only; CI never builds Debug. Static linking has no dynamically
+      # linked fallback, so this fails outright on a toolchain that cannot link
+      # statically rather than producing executables that need DLLs beside them.
       - name: Configure
         shell: msys2 {0}
         run: cmake --preset "$BUILD_PRESET"
