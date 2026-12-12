@@ -39,39 +39,29 @@ These include :
 
 ## Building
 
-### Toolchain requirement
+### Static linking
 
-The apps are linked statically so that each one is a single self-contained
-64-bit `.exe` with no runtime DLLs beside it. That requires a **UCRT-based
-MinGW toolchain**.
+The apps are linked statically, so each one is a single self-contained 64-bit
+`.exe` with no runtime DLLs beside it: no `libstdc++-6.dll`, no
+`libgcc_s_seh-1.dll`, no `libwinpthread-1.dll`. Only the C runtime is dynamic,
+and that ships with Windows.
 
-Static `libwinpthread.a` references `__intrinsic_setjmpex`, and that symbol
-exists only in the UCRT libraries. An msvcrt-default toolchain therefore
-cannot satisfy it, and linking fails with:
+This works with the **MinGW bundled with CLion** and with **MSYS2's `ucrt64`**
+(which CI uses). The two need different link lines, so `cmake/cpp_defaults.cmake`
+links a small program at configure time to decide which:
 
-```
-undefined reference to `__intrinsic_setjmpex'
-undefined reference to `__ms_vsnprintf'
-```
+- Where plain `-static` links, it is used.
+- Where it does not - the CLion bundle, whose static `libmsvcrt.a` is missing
+  `__ms_vsnprintf` - libstdc++, libgcc and winpthread are linked statically by
+  name instead, with `__intrinsic_setjmpex` aliased to the `_setjmpex` the
+  bundle actually provides.
 
-**The MinGW bundled with CLion is an msvcrt build and cannot be used for
-release builds.** Point CLion's toolchain at a UCRT one instead
-(Settings > Build, Execution, Deployment > Toolchains). MinGW-Builds ucrt
-variants and MSYS2's `ucrt64` environment both qualify.
+Neither branch falls back to a dynamically linked build. If neither can link,
+the build fails. The reasoning behind each flag is in the comments at the top of
+`cmake/cpp_defaults.cmake`.
 
-CMake probes this at configure time rather than letting it fail later at link:
-
-- By default an unsuitable toolchain gets a **warning** and a dynamically
-  linked build, so working in an IDE is never blocked. Those executables need
-  the MinGW runtime DLLs on `PATH` to run.
-- The `release` and `minsize` presets set `REQUIRE_SELF_CONTAINED=ON`, making
-  it a **hard error**, so a release build cannot quietly produce executables
-  that need DLLs beside them.
-
-To skip static linking entirely, configure with `-DBUILD_SELF_CONTAINED=OFF`.
-
-> If you switch toolchains, delete the build directory first - the probe result
-> is cached, so a stale cache will keep reporting the old answer.
+> If you switch toolchains, delete the build directory first - the decision is
+> cached, so a stale cache will keep reporting the old answer.
 
 ### Command line
 
@@ -82,6 +72,39 @@ cmake --build build/release
 
 Presets are `debug`, `release` and `minsize`; binaries land in
 `Output/<Config>/`. `cmake --list-presets` shows them all.
+
+### Versions
+
+Every version number in this repository is written in one file, `version.properties`:
+
+```
+APP_VERSION=2.0
+PRODUCT_VERSION=2.0
+```
+
+`APP_VERSION` is what every application and library carries and reports as its
+file version - one number for all of them, since they are built, tested and
+released together. `PRODUCT_VERSION` is what the repository as a whole is: the
+tag, the release, the zip, and the `ProductVersion` field of every executable
+in it. No `CMakeLists.txt` states a version; `BeginProjectCPP` takes only a
+name and a description.
+
+Both consumers read that same file, so a release and a local build cannot
+disagree:
+
+- CMake, through `ReadVersionEnv()` in `cmake/common.cmake`, which turns each
+  entry into a CMake variable of the same name.
+- The CI workflow, which appends the lines to `$GITHUB_ENV`. The file is
+  `KEY=VALUE` so this needs no parser.
+
+Both readers trim each line before using it, so the file works as CRLF or LF
+and needs no `.gitattributes` rule of its own.
+
+Only major and minor belong there, and configuration fails if either entry says
+otherwise. The remaining two fields identify the build: CI passes
+`BUILD_DATE_NUMBER` and `BUILD_RUN_NUMBER` at configure time, so a released
+executable reports `2.0.<yyjjj>.<run><attempt>` and can be traced back to the
+run that produced it and the zip it shipped in. A local build leaves both 0.
 
 ## Applications
 

@@ -17,7 +17,7 @@ bool Strings::IsNullOrWhiteSpace(const std::string* str)
 
 bool Strings::IsEmpty(const std::string& str)
 {
-    return str.length() == 0;
+    return str.empty();
 }
 
 bool Strings::IsEmptyOrWhiteSpace(const std::string& str)
@@ -25,13 +25,11 @@ bool Strings::IsEmptyOrWhiteSpace(const std::string& str)
     if (IsEmpty(str))
         return true;
 
-    for (auto ch : str)
-    {
-        if (!isspace(ch) && !isblank(ch) && !iscntrl(ch))
-            return false;
-    }
-
-    return true;
+    return std::all_of(str.begin(), str.end(), [](const char ch)
+        {
+            return isspace(ch) || isblank(ch) || iscntrl(ch);
+        }
+    );
 }
 
 string Strings::Trim(const string& str, const char removeChar)
@@ -61,50 +59,30 @@ string Strings::RTrim(const string& str, const char removeChar)
     return str.substr(0, last + 1);
 }
 
-// trim from start
-// https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
-inline std::string Strings::ltrim(const std::string &value) {
-    std::string str = value;
-    str.erase(str.begin(), std::find_if(str.begin(), str.end(), [](unsigned char ch) {
-        return !std::isspace(ch);
-        }));
-    return str;
-}
-
-// trim from end (in place)
-// https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
-inline std::string Strings::rtrim(const std::string &value) {
-    std::string str = value;
-    str.erase(std::find_if(str.rbegin(), str.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-        }).base(), str.end());
-    return str;
-}
-
-// trim from both ends (in place)
-// https://stackoverflow.com/questions/216823/how-to-trim-an-stdstring
-inline std::string Strings::trim(const std::string &value) {
-    return ltrim(rtrim(value));
-}
-
 string Strings::Replace(const string& text, const string& search, const string& replace, bool caseSensitive)
 {
-    size_t pos = 0;
-
     string returnText = text;
 
-    if (search.length() > 0)
+    if (search.empty())
+        return returnText;
+
+    const auto needle = caseSensitive ? search : Strings::ToLower(search);
+
+    size_t pos = 0;
+    while (true)
     {
-        auto textCI = caseSensitive ? search : Strings::ToLower(returnText);
-        auto searchCI = caseSensitive ? search : Strings::ToLower(search);
+        // The haystack is rebuilt from returnText after every replacement so the
+        // positions it reports stay valid for returnText itself. Searching the
+        // search term instead - as this used to - always matched at position 0,
+        // so every call overwrote the start of the text.
+        const auto haystack = caseSensitive ? returnText : Strings::ToLower(returnText);
 
-        while ((pos = textCI.find(searchCI, pos)) != string::npos)
-        {
-            returnText.replace(pos, search.length(), replace);
-            pos += replace.length();
+        pos = haystack.find(needle, pos);
+        if (pos == string::npos)
+            break;
 
-            textCI = caseSensitive ? search : Strings::ToLower(returnText);
-        }
+        returnText.replace(pos, search.length(), replace);
+        pos += replace.length();
     }
 
     return returnText;
@@ -137,7 +115,7 @@ string Strings::ToUpper(const string& text)
 
 string Strings::Left(const string& text, const size_t length)
 {
-    const auto text_length = text.length() > 0 && text.length() > length
+    const auto text_length = !text.empty() && text.length() > length
         ? length
         : text.length();
 
@@ -146,7 +124,7 @@ string Strings::Left(const string& text, const size_t length)
 
 string Strings::Right(const string& text, const size_t length)
 {
-    const auto text_length = text.length() > 0 && text.length() > length
+    const auto text_length = !text.empty() && text.length() > length
         ? length
         : text.length();
 
@@ -155,11 +133,20 @@ string Strings::Right(const string& text, const size_t length)
 
 bool Strings::Contains(const string& text, const string& search)
 {
-    const auto pos = search.length() > 0
-        ? text.find(search)
-        : string::npos;
+    return Contains(text, search, true);
+}
 
-    return pos != string::npos;
+// The three argument overload was declared in Strings.h but never defined, so
+// any caller outside this file failed to link. Case folding matches Equals().
+bool Strings::Contains(const string& text, const string& search, const bool caseSensitive)
+{
+    if (search.empty())
+        return false;
+
+    if (caseSensitive)
+        return text.find(search) != string::npos;
+
+    return ToLower(text).find(ToLower(search)) != string::npos;
 }
 
 /*
@@ -182,7 +169,7 @@ bool Strings::Equals(const string& str1, const string& str2, bool caseSensitive)
     );
 }
 
-list<string> Strings::SplitText(const string& str, const char splitChar, const char trimChar)
+list<string> Strings::SplitText(const string& str, const char splitChar, const char trimChar, const bool keepEmpty)
 {
     stringstream ss(str);
 
@@ -198,7 +185,10 @@ list<string> Strings::SplitText(const string& str, const char splitChar, const c
             piece = Trim(piece, trimChar);
         }
 
-        if (!piece.empty())
+        // Empty pieces are dropped by default, but a caller that cares about
+        // them - PathList, which flags blank PATH entries - needs to see that
+        // "a;;b" has three elements rather than two.
+        if (keepEmpty || !piece.empty())
         {
             list.push_back(piece);
         }
@@ -226,7 +216,7 @@ string Strings::JoinText(const list<string>& list, const string& delimiter)
 
 bool Strings::StartsWith(const string& str, const string& prefix)
 {
-    if (str.length() < prefix.length() || prefix.length() < 1)
+    if (str.length() < prefix.length() || prefix.empty())
         return false;
 
     return Left(str, prefix.length()) == prefix;
@@ -234,7 +224,7 @@ bool Strings::StartsWith(const string& str, const string& prefix)
 
 bool Strings::EndsWith(const string& str, const string& suffix)
 {
-    if (str.length() < suffix.length() || suffix.length() < 1)
+    if (str.length() < suffix.length() || suffix.empty())
         return false;
 
     return Right(str, suffix.length()) == suffix;
@@ -312,7 +302,7 @@ string Strings::RemoveStartsAndEndsWith(const string& str, const string& prefix,
 
 string Strings::Before(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.find(marker)
         : string::npos;
 
@@ -323,7 +313,7 @@ string Strings::Before(const string& text, const string& marker)
 
 string Strings::After(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.find(marker)
         : string::npos;
 
@@ -334,7 +324,7 @@ string Strings::After(const string& text, const string& marker)
 
 string Strings::BeforeLast(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.rfind(marker)
         : string::npos;
 
@@ -345,7 +335,7 @@ string Strings::BeforeLast(const string& text, const string& marker)
 
 string Strings::AfterLast(const string& text, const string& marker)
 {
-    const auto pos = marker.length() > 0
+    const auto pos = !marker.empty()
         ? text.rfind(marker)
         : string::npos;
 
@@ -367,6 +357,13 @@ string Strings::Between(const string& text, const string& firstAndSecondMarker)
 string Strings::BetweenInner(const string& text, const string& firstMarker, const string& secondMarker)
 {
     return Before(AfterLast(text, firstMarker), secondMarker);
+}
+
+// Declared in Strings.h but never defined, so any caller failed to link.
+// Delegates the way the Between and BetweenOuter single-marker overloads do.
+string Strings::BetweenInner(const string& text, const string& firstAndSecondMarker)
+{
+    return BetweenInner(text, firstAndSecondMarker, firstAndSecondMarker);
 }
 
 string Strings::BetweenOuter(const string& text, const string& firstMarker, const string& secondMarker)

@@ -8,6 +8,15 @@ project(NativeConsoleApps)
 
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 
+# version.env is the single place a version number is written here, for both
+# this build and the CI pipeline. Read before any add_subdirectory, so every
+# project below inherits what it needs to resolve its own version.
+ReadVersionEnv()
+
+# Provides enable_testing() and the BUILD_TESTING option. Without this, ctest
+# has nothing registered against it no matter what the test subdirectory does.
+include(CTest)
+
 add_subdirectory("extern")
 add_subdirectory("libs")
 add_subdirectory("apps")

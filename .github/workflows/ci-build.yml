@@ -5,10 +5,9 @@ env:
   PRIMARY_BRANCH_NAME: main
   BRANCH_PREFIX_RELEASE_CANDIDATE: rc/
   PROJECT_NAME: NativeConsoleApplicationsCPP
-  # Per-app versions live in each apps/*/CMakeLists.txt via BeginProjectCPP.
-  # These two version the repository as a whole, which is what gets released.
-  APP_MAJOR_VERSION: 1
-  APP_MINOR_VERSION: 0
+  # No version number here. They all live in version.properties at the repository
+  # root: the setup job loads that file into the environment, and the CMake
+  # build reads the same file through ReadVersionEnv().
   BUILD_PRESET: release
 
 on:
@@ -39,6 +38,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # Needed only for version.properties - every condition below comes from the
+      # event context rather than the tree.
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # version.properties is KEY=VALUE so that this step needs no parser: the lines
+      # become environment variables as they stand.
+      #
+      # Each line is trimmed before being filtered, which is what lets the file
+      # be CRLF like the rest of the repository - CR is whitespace, so the same
+      # expression that drops indentation drops it. Filtering to KEY=VALUE after
+      # that means a comment, a blank line or anything else in the file cannot
+      # corrupt $GITHUB_ENV.
+      - name: Load versions
+        run: >-
+          sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' version.properties
+          | grep -E '^[A-Za-z_][A-Za-z0-9_]*='
+          >> "$GITHUB_ENV"
+
       - name: Evaluate pipeline conditions
         id: conditions
         env:
@@ -115,13 +133,13 @@ jobs:
         run: |
           build_date=$(date +%y%j)
           build_year=$(date +%Y)
-          product_version="${APP_MAJOR_VERSION}.${APP_MINOR_VERSION}"
-          release_version="${product_version}.${build_date}.${GITHUB_RUN_NUMBER}${GITHUB_RUN_ATTEMPT}${MODIFIER}"
+          build_run="${GITHUB_RUN_NUMBER}${GITHUB_RUN_ATTEMPT}"
+          release_version="${PRODUCT_VERSION}.${build_date}.${build_run}${MODIFIER}"
 
           {
             echo "build_date=${build_date}"
             echo "build_year=${build_year}"
-            echo "product_version=${product_version}"
+            echo "build_run=${build_run}"
             echo "release_version=${release_version}"
           } >> "$GITHUB_OUTPUT"
 
@@ -141,6 +159,8 @@ jobs:
             echo "| should release | ${{ steps.actions.outputs.should_release }} |"
             echo "| draft | ${{ steps.actions.outputs.release_is_draft }} |"
             echo "| prerelease | ${{ steps.actions.outputs.release_is_prerelease }} |"
+            echo "| app version | ${{ env.APP_VERSION }} |"
+            echo "| product version | ${{ env.PRODUCT_VERSION }} |"
             echo "| release version | ${{ steps.version.outputs.release_version }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -154,8 +174,8 @@ jobs:
       release_is_prerelease: ${{ steps.actions.outputs.release_is_prerelease }}
       release_modifier:      ${{ steps.actions.outputs.release_modifier }}
       build_date:            ${{ steps.version.outputs.build_date }}
+      build_run:             ${{ steps.version.outputs.build_run }}
       build_year:            ${{ steps.version.outputs.build_year }}
-      product_version:       ${{ steps.version.outputs.product_version }}
       release_version:       ${{ steps.version.outputs.release_version }}
 
 
@@ -170,13 +190,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The apps are linked statically into single-file executables. That needs a
-      # MinGW toolchain whose CRT provides __intrinsic_setjmpex, which means a
-      # UCRT build - an msvcrt-default toolchain cannot satisfy it. CMake and
-      # Ninja come from the same MSYS2 environment so the toolchain and the build
-      # tools always agree, and so the runner image CMake version does not
-      # matter (this project requires 4.0.2+).
+      # UCRT64 because its -static works as it comes, so CI builds through the
+      # plain branch of cmake/cpp_defaults.cmake and never exercises the aliasing
+      # the CLion bundle needs. CMake and Ninja come from the same MSYS2
+      # environment so the toolchain and the build tools always agree, and so the
+      # runner image CMake version does not matter (this project requires 4.0.2+).
       - name: Set up MSYS2 UCRT64 toolchain
+        id: msys2
+        continue-on-error: true
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      # setup-msys2 caches its installation by default, but a cache miss sends
+      # pacman to the MSYS2 mirrors, and a run has already been lost to one of
+      # them stalling mid-sync:
+      #
+      #   error: failed retrieving file 'msys.db.sig' from mirror.msys2.org :
+      #          Operation too slow. Less than 1 bytes/sec transferred
+      #   error: failed to synchronize all databases (download library error)
+      #
+      # Nothing about that is this project's doing and it succeeds on a plain
+      # re-run, so the attempt above is allowed to fail and this one repeats it.
+      # continue-on-error hides nothing: this step runs only when the job was
+      # already lost, and a second failure here still fails it.
+      - name: Set up MSYS2 UCRT64 toolchain (retry)
+        if: steps.msys2.outcome == 'failure'
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -204,17 +248,35 @@ jobs:
           cmake --version | sed -n 1p
           ninja --version
 
-      # Release only; CI never builds Debug. The release preset sets
-      # REQUIRE_SELF_CONTAINED=ON, so this fails outright on a toolchain that
-      # cannot link statically rather than producing executables that need DLLs
-      # beside them.
+      # Release only; CI never builds Debug. Static linking has no dynamically
+      # linked fallback, so this fails outright on a toolchain that cannot link
+      # statically rather than producing executables that need DLLs beside them.
+      #
+      # The two build numbers are passed in rather than discovered, because only
+      # the pipeline knows them: they become the patch and tweak of every
+      # executable's version, so a shipped .exe reports the run that built it
+      # and can be matched to the release zip it came in.
       - name: Configure
         shell: msys2 {0}
-        run: cmake --preset "$BUILD_PRESET"
+        env:
+          BUILD_DATE_NUMBER: ${{ needs.setup.outputs.build_date }}
+          BUILD_RUN_NUMBER: ${{ needs.setup.outputs.build_run }}
+        run: >-
+          cmake --preset "$BUILD_PRESET"
+          -D BUILD_DATE_NUMBER="$BUILD_DATE_NUMBER"
+          -D BUILD_RUN_NUMBER="$BUILD_RUN_NUMBER"
 
       - name: Build
         shell: msys2 {0}
         run: cmake --build "build/$BUILD_PRESET"
+
+      # The matching test preset sets outputOnFailure, so a failure prints the
+      # assertion rather than just the test name. Test binaries build into
+      # Output.Tests, which keeps them out of the verification and packaging
+      # steps below - those are for shipped applications only.
+      - name: Test
+        shell: msys2 {0}
+        run: ctest --preset "$BUILD_PRESET"
 
       # Guards the two properties that are easy to lose silently: the output must
       # be 64-bit, and must not import the MinGW runtime DLLs.

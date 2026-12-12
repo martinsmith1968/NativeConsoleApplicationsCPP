@@ -18,12 +18,35 @@ macro(SetProjectIcon iconFileName)
     set(APP_ICON_FILENAME ${iconFileName})
 endmacro()
 
-macro(BeginProjectCPP projectName version description)
+# No project here states its own version number. They all carry the same one -
+# APP_VERSION from version.properties - because they are released together, and
+# CI and a local build therefore read it from the same place.
+macro(ResolveProjectVersion)
+    if(NOT APP_VERSION)
+        message(FATAL_ERROR
+                "No APP_VERSION. ReadVersionEnv() has to run in the top-level "
+                "CMakeLists before any project can resolve its version.")
+    endif()
+
+    set(resolvedVersion "${APP_VERSION}")
+
+    # version.properties carries major.minor only. The remaining two fields identify
+    # the build, which only CI knows: with them a shipped executable reports
+    # <version>.<yyjjj>.<run><attempt> and can be traced back to the run and the
+    # release zip it was packaged into. A local build leaves them unset, and
+    # BuildBestVersionNumber then defaults both to 0.
+    if(BUILD_DATE_NUMBER AND BUILD_RUN_NUMBER)
+        set(resolvedVersion "${resolvedVersion}.${BUILD_DATE_NUMBER}.${BUILD_RUN_NUMBER}")
+    endif()
+endmacro()
+
+macro(BeginProjectCPP projectName description)
     if("${description}" STREQUAL "")
         set(description "${projectName}")
     endif()
+    ResolveProjectVersion()
     project(${projectName}
-            VERSION ${version}
+            VERSION ${resolvedVersion}
             DESCRIPTION "${description}"
     )
     StartProject()
@@ -51,6 +74,13 @@ macro(BuildBestVersionNumber)
     # Set Full Version number
     set(APP_VERSION_FULL "${major}.${minor}.${patch}.${tweak}")
     string(REPLACE "." "," APP_RESOURCE_VERSION_FULL "${APP_VERSION_FULL}")
+
+    # ProductVersion is the repository's version rather than the applications',
+    # which version.properties lets move independently. The last two fields are the
+    # same build identity either way: that is what ties a shipped exe to the
+    # release zip it was packaged into.
+    set(APP_PRODUCT_VERSION_FULL "${PRODUCT_VERSION}.${patch}.${tweak}")
+    string(REPLACE "." "," APP_PRODUCT_RESOURCE_VERSION_FULL "${APP_PRODUCT_VERSION_FULL}")
 
     # Set Best Version number
     set(APP_VERSION_BEST "${major}.${minor}")

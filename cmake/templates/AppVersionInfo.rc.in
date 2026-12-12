@@ -33,7 +33,7 @@
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION             @APP_RESOURCE_VERSION_FULL@
-PRODUCTVERSION          @APP_RESOURCE_VERSION_FULL@
+PRODUCTVERSION          @APP_PRODUCT_RESOURCE_VERSION_FULL@
 FILEFLAGSMASK           VS_FFI_FILEFLAGSMASK
 FILEFLAGS               VER_DBG
 FILEOS                  VOS_NT
@@ -52,7 +52,7 @@ BEGIN
             VALUE "LegalCopyright",   "@APP_COPYRIGHT@"
             VALUE "OriginalFilename", "@PROJECT_NAME@"
             VALUE "ProductName",      "@PROJECT_NAME@"
-            VALUE "ProductVersion",   "v@APP_VERSION_FULL@"
+            VALUE "ProductVersion",   "v@APP_PRODUCT_VERSION_FULL@"
             VALUE "BuildConfig",      "@CMAKE_BUILD_TYPE@"
         END
     END

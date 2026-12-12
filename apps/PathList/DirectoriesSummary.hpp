@@ -4,8 +4,9 @@
 #include "CLI/CLI11.hpp"
 #include "src/Strings.h"
 #include "src/FileUtils.h"
+#include <algorithm>
+#include <list>
 #include <string>
-#include <format>
 
 using namespace std;
 using namespace CLI;
@@ -19,20 +20,35 @@ private:
     list<string> DuplicateDirectories;
     int          EmptyDirectoriesCount = 0;
 
+    // list::unique() only collapses *adjacent* equal elements. Calling it after
+    // every push_back therefore left non-adjacent repeats in place, so a PATH of
+    // "A;B;A;B" reported four duplicate directories instead of two.
+    static void AddUnique(list<string>& target, const string& value)
+    {
+        if (std::find(target.begin(), target.end(), value) == target.end())
+        {
+            target.push_back(value);
+        }
+    }
+
 public:
     void AddNonExistentDirectory(const string& directory)
     {
-        this->NonExistentDirectories.push_back(directory);
-        this->NonExistentDirectories.unique();
+        AddUnique(this->NonExistentDirectories, directory);
     }
 
     void AddDuplicateDirectory(const string& directory)
     {
-        this->DuplicateDirectories.push_back(directory);
-        this->DuplicateDirectories.unique();
+        AddUnique(this->DuplicateDirectories, directory);
     }
 
-    void AddEmptyDirectory(const string& directory)
+    // Counted rather than collected, unlike the two above, and so takes no
+    // directory. Every empty entry has the same value - that is what makes it
+    // empty - so a collection of them could only ever hold one, while each one
+    // is a separate fault at a separate position in the variable. The argument
+    // this used to take was accepted and then ignored, which read as though
+    // these were deduplicated the way the others are.
+    void AddEmptyDirectory()
     {
         this->EmptyDirectoriesCount++;
     }

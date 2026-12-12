@@ -6,84 +6,83 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 ########################################################################################################################
 ## Self-contained (single-file) executables
 ##
-## The goal is an .exe that runs on a bare Windows box with nothing beside it:
-## no libstdc++-6.dll, no libgcc_s_seh-1.dll, no libwinpthread-1.dll. Only
-## KERNEL32 and the in-box CRT may be imported.
+## An .exe here runs on a bare Windows box with nothing beside it: no
+## libstdc++-6.dll, no libgcc_s_seh-1.dll, no libwinpthread-1.dll. Only the CRT
+## is left dynamic, and msvcrt.dll is part of Windows.
 ##
-## This requires a UCRT-based MinGW toolchain. Static libwinpthread.a
-## references __intrinsic_setjmpex, a symbol that exists only in the UCRT
-## libraries, so an msvcrt-default toolchain (such as the one bundled with
-## CLion) cannot satisfy it and -static fails at link time with:
-##     undefined reference to `__intrinsic_setjmpex'
-##     undefined reference to `__ms_vsnprintf'
+## Plain -static does not get there with the MinGW bundled with CLion (gcc
+## 15.2.0). It also pulls in libmsvcrt.a, whose static form is missing
+## __ms_vsnprintf on this toolchain, so the three libraries that actually have
+## to be shipped are named individually instead.
 ##
-## Rather than let that surface as an opaque link error, it is probed at
-## configure time:
-##   - by default a toolchain that cannot do it gets a warning and a dynamically
-##     linked build, so day-to-day work in an IDE is never blocked
-##   - with REQUIRE_SELF_CONTAINED=ON it is a hard error, so a release build
-##     cannot quietly produce executables that need DLLs beside them. The
-##     release and minsize presets in CMakePresets.json set this.
+## Two details of this are not obvious, and both were arrived at by linking:
+##
+## 1. The -Bstatic group is a link library, not a linker flag, because CMake
+##    emits linker flags before the object files and link libraries after. An
+##    archive member is pulled in only for a symbol that is already undefined,
+##    so a -Bstatic group placed before the objects pulls nothing, the driver
+##    appends its own libstdc++ afterwards, and the executable ends up importing
+##    libwinpthread-1.dll regardless. libstdc++ is named before winpthread for
+##    the same reason.
+##
+## 2. --defsym supplies one symbol this toolchain does not ship.
+##    libwinpthread.a's thread.o - which static libstdc++ does pull in - calls
+##    __intrinsic_setjmpex, and only the UCRT provides it. It is the UCRT name
+##    for _setjmpex, which msvcrt does export, so the alias is just the name the
+##    bundle was built expecting. Without it the link fails with
+##        libwinpthread.a(libwinpthread_la-thread.o): undefined reference to `__intrinsic_setjmpex'
+##
+## Targeting the UCRT instead (-mcrtdll=ucrt) looks like the tidier fix and is
+## not: the bundle's prebuilt libstdc++.a is an msvcrt build, so the UCRT's
+## mbstate_t gives std::codecvt<wchar_t, char, _Mbstatet> a mangled name that
+## library does not contain. Everything links until something includes
+## <filesystem>, which is three of the four apps.
 ########################################################################################################################
 
-option(BUILD_SELF_CONTAINED
-        "Link the C/C++ runtimes statically, producing single-file executables"
-        ON)
-option(REQUIRE_SELF_CONTAINED
-        "Fail configuration if the toolchain cannot link statically, instead of warning"
-        OFF)
+# A toolchain whose -static works - MSYS2's ucrt64, which CI uses - gets plain
+# -static, because there the workaround below is both unnecessary and harmful:
+# the UCRT does define __intrinsic_setjmpex, and defining it again would clash.
+# Which of the two is used is decided by linking a program, once per build
+# directory, and the result is cached.
+#
+# Note what this does NOT do: there is no dynamically linked fallback. Both
+# branches produce a self-contained executable; if neither can, the link fails
+# and the build stops. An earlier version of this file probed -static and
+# quietly fell back to a dynamic build when it failed, which is how Output/Debug
+# came to hold executables importing libgcc_s_seh-1.dll with nothing said.
+#
+# The probe deliberately includes <filesystem>. With <iostream> alone it reports
+# success on this toolchain and the apps then fail to link.
+if(MINGW AND NOT DEFINED CACHE{PLAIN_STATIC_LINK_WORKS})
+    include(CheckCXXSourceCompiles)
+    set(CMAKE_REQUIRED_LINK_OPTIONS -static)
+    check_cxx_source_compiles(
+            "#include <iostream>\n#include <filesystem>\nint main() { std::filesystem::path p(\"x\"); std::cout << p.string(); return 0; }"
+            PLAIN_STATIC_LINK_WORKS
+    )
+    unset(CMAKE_REQUIRED_LINK_OPTIONS)
+endif()
 
-set(SELF_CONTAINED_DIAGNOSIS
-        "This toolchain cannot link statically, so it cannot produce single-file executables.\n"
-        "  Compiler : ${CMAKE_CXX_COMPILER}\n"
-        "The usual cause is an msvcrt-default toolchain: static libwinpthread.a "
-        "references __intrinsic_setjmpex, which only the UCRT libraries provide.\n"
-        "Use a UCRT-based MinGW toolchain - MinGW-Builds ucrt variants and MSYS2's "
-        "ucrt64 environment both qualify. In CLion: Settings > Build, Execution, "
-        "Deployment > Toolchains; the MinGW bundled with CLion is an msvcrt build. "
-        "See the Building section of README.md.")
-
-function(ResolveSelfContainedLinking)
-    set(canLinkStatically OFF)
-
-    if(MINGW AND BUILD_SELF_CONTAINED)
-        # check_cxx_source_compiles caches its result, so this links a probe once
-        # per build directory no matter how many times this file is included.
-        include(CheckCXXSourceCompiles)
-        set(CMAKE_REQUIRED_LINK_OPTIONS -static)
-        check_cxx_source_compiles(
-                "#include <iostream>\nint main() { std::cout << \"x\"; return 0; }"
-                STATIC_LINKING_SUPPORTED
-        )
-
-        if(STATIC_LINKING_SUPPORTED)
-            set(canLinkStatically ON)
-        elseif(REQUIRE_SELF_CONTAINED)
-            message(FATAL_ERROR ${SELF_CONTAINED_DIAGNOSIS})
-        else()
-            # Warn once per configure run - not once per app (this file is included
-            # by each of them), and not once per build directory either: a cached
-            # flag would hide the warning on every subsequent reload.
-            get_property(alreadyWarned GLOBAL PROPERTY SELF_CONTAINED_WARNING_SHOWN)
-            if(NOT alreadyWarned)
-                set_property(GLOBAL PROPERTY SELF_CONTAINED_WARNING_SHOWN ON)
-                message(WARNING ${SELF_CONTAINED_DIAGNOSIS}
-                        "\nBuilding dynamically linked instead: these executables need the "
-                        "MinGW runtime DLLs on PATH to run. Configure with "
-                        "-DREQUIRE_SELF_CONTAINED=ON to make this an error.")
-            endif()
-        endif()
+# Both guards are for idempotence, not caution: this file is included once per
+# app directory, and libs/dnx_utilities/tests is nested inside a directory that
+# has already included it, so it inherits these and would add a second copy.
+if(PLAIN_STATIC_LINK_WORKS)
+    if(NOT CMAKE_EXE_LINKER_FLAGS MATCHES "-static")
+        # Append rather than overwrite: a toolchain file or IDE profile may
+        # already have set this, and replacing it silently discards the value.
+        string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
+    endif()
+else()
+    if(NOT CMAKE_EXE_LINKER_FLAGS MATCHES "--defsym")
+        string(APPEND CMAKE_EXE_LINKER_FLAGS " -static-libgcc -Wl,--defsym,__intrinsic_setjmpex=_setjmpex")
     endif()
 
-    set(SELF_CONTAINED_LINKING ${canLinkStatically} PARENT_SCOPE)
-endfunction()
-
-ResolveSelfContainedLinking()
-
-if(SELF_CONTAINED_LINKING)
-    # Append rather than overwrite: a toolchain file or IDE profile may already
-    # have set these, and replacing the value silently discards it.
-    string(APPEND CMAKE_EXE_LINKER_FLAGS " -static")
+    set(staticCxxRuntime "-Wl,-Bstatic,-lstdc++,-lwinpthread,-Bdynamic")
+    get_property(dirLinkLibraries DIRECTORY PROPERTY LINK_LIBRARIES)
+    string(FIND "${dirLinkLibraries}" "-lwinpthread" staticCxxRuntimeAlreadyAdded)
+    if(staticCxxRuntimeAlreadyAdded EQUAL -1)
+        link_libraries("${staticCxxRuntime}")
+    endif()
 endif()
 
 # -s strips the symbol table. It is a link-time flag, so it belongs in the

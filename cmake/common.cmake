@@ -103,6 +103,71 @@ endmacro()
 
 
 ########################################################################################################################
+## Versions
+##
+## version.properties at the repository root is the single place a version number is
+## written. This reads it into CMake variables of the same name, while the CI
+## workflow appends the same lines to $GITHUB_ENV - so a release and a local
+## build cannot disagree about what version they are.
+########################################################################################################################
+
+# Call this once, from the top-level CMakeLists, before any add_subdirectory:
+# a macro rather than a function so the variables land in the caller's scope,
+# from where every project below inherits them.
+macro(ReadVersionEnv)
+    set(versionFile "${CMAKE_SOURCE_DIR}/version.properties")
+
+    if(NOT EXISTS "${versionFile}")
+        message(FATAL_ERROR
+                "No ${versionFile}. Every version in this repository comes from that file; "
+                "there is no default to fall back to.")
+    endif()
+
+    # KEY=VALUE only; comments and blank lines are skipped. Each line is
+    # trimmed first, CR included, so the file works whether it is CRLF like the
+    # rest of the repository or LF as a Linux CI runner would write it. An
+    # untrimmed CR would otherwise end up inside a version string, where it
+    # survives into the generated .rc and is invisible in the error.
+    file(STRINGS "${versionFile}" versionLines)
+    foreach(versionLine IN LISTS versionLines)
+        string(REGEX REPLACE "\r" "" versionLine "${versionLine}")
+        string(STRIP "${versionLine}" versionLine)
+
+        if(versionLine MATCHES "^([A-Za-z_][A-Za-z0-9_]*)=(.*)$")
+            # Taken out of CMAKE_MATCH_* immediately: the validation below is
+            # itself a MATCHES, and would overwrite them.
+            set(versionName "${CMAKE_MATCH_1}")
+            string(STRIP "${CMAKE_MATCH_2}" versionValue)
+
+            # major.minor, digits only. CI appends the build date and run number
+            # as the remaining two fields, and a Windows version resource has
+            # exactly four to put them in - anything longer here produces a
+            # malformed .rc that windres reports a long way from the cause.
+            if(NOT versionValue MATCHES "^[0-9]+\.[0-9]+$")
+                message(FATAL_ERROR
+                        "version.properties: ${versionName} is '${versionValue}', "
+                        "which is not major.minor with digits only.")
+            endif()
+
+            set(${versionName} "${versionValue}")
+            StatusMessage("Version : ${versionName} = ${versionValue}")
+        endif()
+    endforeach()
+
+    if(NOT APP_VERSION)
+        message(FATAL_ERROR
+                "${versionFile} defines no APP_VERSION, which is the version every "
+                "application and library in this repository carries.")
+    endif()
+    if(NOT PRODUCT_VERSION)
+        message(FATAL_ERROR
+                "${versionFile} defines no PRODUCT_VERSION, which is the version of "
+                "the repository as a whole - what gets tagged and released.")
+    endif()
+endmacro()
+
+
+########################################################################################################################
 ## Initialisation
 ########################################################################################################################
 BannerStart("CMake v${CMAKE_VERSION} : ${PROJECT_NAME} [${CMAKE_HOST_SYSTEM_NAME} ${CMAKE_HOST_SYSTEM_PROCESSOR} - ${CMAKE_SYSTEM})")

@@ -38,7 +38,7 @@ int main(int argc, char* argv[])
             auto output = options.FormatGUID(uuid, index);
 
             if (index > 1)
-                std::cout << options.Delimiter;
+                std::cout << options.DelimiterText();
 
             std::cout << output;
         }
