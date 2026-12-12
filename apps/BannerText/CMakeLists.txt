@@ -1,7 +1,7 @@
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
-BeginProjectCPP(BannerText 1.0 "Show Banner messages to the console")
+BeginProjectCPP(BannerText "Show Banner messages to the console")
 SetProjectCompanyName("Martin Smith")
 SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2025-{CURRENTYEAR}")
 

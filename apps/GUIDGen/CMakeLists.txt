@@ -1,7 +1,7 @@
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
-BeginProjectCPP(GUIDGen 1.0 "Generate GUIDs, optionally with formatting")
+BeginProjectCPP(GUIDGen "Generate GUIDs, optionally with formatting")
 SetProjectCompanyName("Martin Smith")
 SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2011-{CURRENTYEAR}")
 

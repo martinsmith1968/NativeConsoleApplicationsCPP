@@ -73,6 +73,39 @@ cmake --build build/release
 Presets are `debug`, `release` and `minsize`; binaries land in
 `Output/<Config>/`. `cmake --list-presets` shows them all.
 
+### Versions
+
+Every version number in this repository is written in one file, `version.env`:
+
+```
+APP_VERSION=2.0
+PRODUCT_VERSION=2.0
+```
+
+`APP_VERSION` is what every application and library carries and reports as its
+file version - one number for all of them, since they are built, tested and
+released together. `PRODUCT_VERSION` is what the repository as a whole is: the
+tag, the release, the zip, and the `ProductVersion` field of every executable
+in it. No `CMakeLists.txt` states a version; `BeginProjectCPP` takes only a
+name and a description.
+
+Both consumers read that same file, so a release and a local build cannot
+disagree:
+
+- CMake, through `ReadVersionEnv()` in `cmake/common.cmake`, which turns each
+  entry into a CMake variable of the same name.
+- The CI workflow, which appends the lines to `$GITHUB_ENV`. The file is
+  `KEY=VALUE` so this needs no parser.
+
+Both readers trim each line before using it, so the file works as CRLF or LF
+and needs no `.gitattributes` rule of its own.
+
+Only major and minor belong there, and configuration fails if either entry says
+otherwise. The remaining two fields identify the build: CI passes
+`BUILD_DATE_NUMBER` and `BUILD_RUN_NUMBER` at configure time, so a released
+executable reports `2.0.<yyjjj>.<run><attempt>` and can be traced back to the
+run that produced it and the zip it shipped in. A local build leaves both 0.
+
 ## Applications
 
 - [BannerText](.docs/BannerText.md)

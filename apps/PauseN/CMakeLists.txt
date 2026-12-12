@@ -1,7 +1,7 @@
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
-BeginProjectCPP(PauseN 1.1 "Pause console output for a keypress, or a timeout")
+BeginProjectCPP(PauseN "Pause console output for a keypress, or a timeout")
 SetProjectCompanyName("Martin Smith")
 SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2011-{CURRENTYEAR}")
 SetProjectIcon("assets/pause-icon-29583-Windows.ico")

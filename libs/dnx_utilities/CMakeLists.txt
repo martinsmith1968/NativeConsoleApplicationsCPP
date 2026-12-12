@@ -2,9 +2,9 @@ include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
 
-BeginProjectCPP(dnx_utilities 1.0 "DNX Utilities")
-SetProjectCompanyName("DNX Solutions")
-SetProjectCopyright("Copyright (c) DNX Solutions 2011-{CURRENTYEAR}")
+BeginProjectCPP(dnx_utilities "DNX Utilities")
+SetProjectCompanyName("Martin Smith")
+SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2011-{CURRENTYEAR}")
 
 WriteAppDetailsHeader()
 WriteAppDetailsResources()

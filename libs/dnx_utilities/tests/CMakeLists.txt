@@ -3,7 +3,7 @@
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
-BeginProjectCPP(dnx_utilities_tests 1.0 "DNX Utilities unit tests")
+BeginProjectCPP(dnx_utilities_tests "DNX Utilities unit tests")
 
 # Test binaries are not shipped, so they go to Output.Tests rather than Output.
 # CI verifies that everything in Output is a self-contained application, and the
