@@ -175,7 +175,7 @@ OPTIONS:
                               The number of spaces between the prefix and the text
   -tsgs,  --title-suffix-gap-size INT:NONNEGATIVE 
                               The number of spaces between the text and the suffix
-  -ta,    --text-alignment ENUM:value in {Center->2,Centre->2,Left->0,Right->1} OR {2,2,0,1} [0]  
+  -ta,    --text-alignment ENUM:value in {Left->0,Right->1,Center->2,Centre->2} OR {0,1,2,2} [0]  
                               The alignment of the text within the banner
   -minl,  --min-total-length INT:NONNEGATIVE 
                               The minimum total line length (0 for none)

@@ -229,7 +229,7 @@ OPTIONS:
   -e,     --empty-indicator CHAR 
                               The indicator when a directory entry is empty / blank (Default:
                               '!')
-  -y,     --summary-display ENUM:value in {Always->1,Auto->2,None->0} OR {1,2,0} [2]  
+  -y,     --summary-display ENUM:value in {None->0,Always->1,Auto->2} OR {0,1,2} [2]  
                               Control the Summary display
 ```
 

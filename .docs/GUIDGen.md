@@ -174,9 +174,9 @@ OPTIONS:
   -d,     --delimiter TEXT    The delimiter between generated GUIDs
   -f,     --format TEXT       The format to use when displaying GUIDs. Use {GUID} for the value
                               and {INDEX} for its position
-  -c,     --case ENUM:value in {Lower->1,None->0,Upper->2} OR {1,0,2} 
+  -c,     --case ENUM:value in {None->0,Lower->1,Upper->2} OR {0,1,2} 
                               Set the case of the generated value
-  -m,     --mode ENUM:value in {Kashmir->1,Standard->0} OR {1,0} 
+  -m,     --mode ENUM:value in {Standard->0,Kashmir->1} OR {0,1} 
                               Define the generator algorithm to use
 ```
 

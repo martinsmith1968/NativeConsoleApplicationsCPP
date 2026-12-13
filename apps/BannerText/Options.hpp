@@ -8,13 +8,20 @@
 #include <filesystem>
 #include <list>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace std;
 using namespace CLI;
 using namespace DNX::Utilities;
 using namespace AppDetails;
 
-inline std::map<std::string, TextAlignmentType> TextAlignmentTypeMap{
+// A vector of pairs rather than a map, because CLI11 renders the help text in
+// the container's own order. A map sorts by name, which listed these as
+// {Center,Centre,Left,Right} - alphabetical, and so unrelated to the order the
+// enum declares or to which one is the default. Center and Centre are both
+// here deliberately, two spellings of the one value.
+inline std::vector<std::pair<std::string, TextAlignmentType>> TextAlignmentTypeMap{
     { "Left", TextAlignmentType::Left },
     { "Right", TextAlignmentType::Right },
     { "Center", TextAlignmentType::Center },

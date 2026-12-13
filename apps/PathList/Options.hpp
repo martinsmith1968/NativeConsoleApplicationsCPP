@@ -6,6 +6,8 @@
 #include "src/FileUtils.h"
 #include <string>
 #include <format>
+#include <utility>
+#include <vector>
 
 using namespace std;
 using namespace CLI;
@@ -19,7 +21,11 @@ enum ShowSummaryType
     Auto,
 };
 
-inline std::map<std::string, ShowSummaryType> ShowSummaryTypeMap{
+// A vector of pairs rather than a map, because CLI11 renders the help text in
+// the container's own order. A map sorts by name, which listed these as
+// {Always,Auto,None} - alphabetical, and so unrelated to the order the enum
+// declares or to which one is the default.
+inline std::vector<std::pair<std::string, ShowSummaryType>> ShowSummaryTypeMap{
         { "None", ShowSummaryType::Never },
         { "Always", ShowSummaryType::Always },
         { "Auto", ShowSummaryType::Auto },

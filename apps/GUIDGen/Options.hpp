@@ -7,21 +7,26 @@
 #include "Generators/GUIDGeneratorFactory.hpp"
 #include <filesystem>
 #include <limits>
-#include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace std;
 using namespace CLI;
 using namespace DNX::Utilities;
 using namespace AppDetails;
 
-inline std::map<std::string, CaseConversionType> CaseConversionTypeMap{
+// Vectors of pairs rather than maps, because CLI11 renders the help text in the
+// container's own order. A map sorts by name, which listed --case as
+// {Lower,None,Upper} and --mode as {Kashmir,Standard} - alphabetical, and so
+// unrelated to the order the enum declares or to which one is the default.
+inline std::vector<std::pair<std::string, CaseConversionType>> CaseConversionTypeMap{
     { "None", CaseConversionType::None },
     { "Lower", CaseConversionType::LowerCase },
     { "Upper", CaseConversionType::UpperCase },
 };
 
-inline std::map<std::string, GUIDGenerationModeType> GUIDGenerationModeTypeMap{
+inline std::vector<std::pair<std::string, GUIDGenerationModeType>> GUIDGenerationModeTypeMap{
     { "Standard", GUIDGenerationModeType::Standard },
     { "Kashmir", GUIDGenerationModeType::Kashmir },
 };
