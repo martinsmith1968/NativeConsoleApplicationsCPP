@@ -1,17 +1,18 @@
-#include "CLI/CLI11.hpp"
-#include "stduuid/uuid.h"
 #include "Options.hpp"
-#include "GUID.hpp"
-#include <filesystem>
+#include "Generators/GUIDGeneratorFactory.hpp"
 
-using namespace filesystem;
+#include <iostream>
 
-int main(int argc, char* argv[])
+using namespace std;
+
+//------------------------------------------------------------------------------
+// main
+int main(const int argc, char* argv[])
 {
-    Options options;
-
+    Options options(argv[0]);
     CLI11_PARSE(options.Application, argc, argv);
 
+    // Initialise
     if (options.OutputHeader)
     {
         cout << APP_HEADER << std::endl;
@@ -19,31 +20,31 @@ int main(int argc, char* argv[])
         cout << std::endl;
     }
 
-    //auto factory = GUIDGeneratorFactory();
-    //auto generator = factory.Create(options.GenerationMode)
-
-
-    auto xx = GuidHelper::GenerateUUID();
-    auto yy = xx.as_bytes();
-    // TODO:  auto gg = MyGUID(yy.);
-
-
-    // Generate as many as requested
-    if (options.Count > 0)
+    // Start
+    //
+    // Both the generator and the system random source behind it report failure
+    // by throwing, so one message here is better than the terminate() a stray
+    // runtime_error would otherwise produce.
+    try
     {
-        for (auto index = 1; index <= options.Count; ++index)
+        const auto generator = GUIDGeneratorFactory::Create(options.GenerationMode);
+
+        // --number is checked as a positive number, so there is always one to
+        // generate; the delimiter goes between them, not after the last.
+        for (unsigned int index = 1; index <= options.Count; ++index)
         {
-            auto uuid = GuidHelper::to_string(GuidHelper::GenerateUUID());
-
-            auto output = options.FormatGUID(uuid, index);
-
             if (index > 1)
-                std::cout << options.DelimiterText();
+                cout << options.Formatting.DelimiterText();
 
-            std::cout << output;
+            cout << options.Formatting.FormatGUID(generator->Generate(), static_cast<int>(index));
         }
 
-        std::cout << std::endl;
+        cout << std::endl;
+    }
+    catch (const std::exception& error)
+    {
+        cerr << std::endl << "ERROR: " << error.what() << std::endl;
+        return EXIT_FAILURE;
     }
 
     return EXIT_SUCCESS;
