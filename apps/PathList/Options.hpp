@@ -53,6 +53,8 @@ public:
 
         auto programPath = filesystem::path(programName).parent_path().string();
 
+        // -h, as agreed, is not a help shortcut here. --help and -? are.
+        Application.set_help_flag("--help", "Print this help message and exit");
         Application.set_help_all_flag("-?", "Print this help message and exit");
         Application.set_version_flag("-v,--version", APP_VERSION_HEADER + "\n" + APP_COPYRIGHT);
 
