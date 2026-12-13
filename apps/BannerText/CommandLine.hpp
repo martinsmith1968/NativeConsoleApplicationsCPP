@@ -129,7 +129,11 @@ public:
             // is rather than consuming the option after it.
             const auto option = application.get_option_no_throw(NameOf(resolved));
 
-            if (resolved.find('=') != string::npos || option->get_type_size_max() == 0)
+            // get_expected_min, not get_type_size_max: CLI11 builds a flag by
+            // calling expected(0) and leaving the type size alone, so -v and
+            // -? report a type size of 1 and would be read as options waiting
+            // for a value. It is the test CLI11 uses on itself to spot a flag.
+            if (resolved.find('=') != string::npos || option->get_expected_min() == 0)
                 continue;
 
             if (index + 1 < argc && !LooksLikeOption(argv[index + 1]))
