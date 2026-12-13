@@ -111,6 +111,7 @@ run that produced it and the zip it shipped in. A local build leaves both 0.
 - [BannerText](.docs/BannerText.md)
 - [FigLetText](.docs/FigLetText.md)
 - [GUIDGen](.docs/GUIDGen.md)
+- [PathList](.docs/PathList.md)
 - [PauseN](.docs/PauseN.md)
 - [ShowDateTime](.docs/ShowDateTime.md)
 - [Stopwatch](.docs/Stopwatch.md)

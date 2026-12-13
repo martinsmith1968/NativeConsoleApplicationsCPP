@@ -1,0 +1,6 @@
+1~C:\Dir1
+2~C:\Dir1\
+3~c:\DIR1/
+
+Summary
+1 duplicate directories

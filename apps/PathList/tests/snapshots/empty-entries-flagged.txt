@@ -1,0 +1,8 @@
+1 C:\Dir1
+2!
+3 C:\Dir2
+
+Summary
+0 directories that do not exist
+0 duplicate directories
+1 empty directories

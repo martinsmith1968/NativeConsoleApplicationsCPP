@@ -45,22 +45,68 @@ endmacro()
 # Registers one case: runs <target> with the given arguments and compares its
 # standard output against tests/snapshots/<name>.txt beside the caller.
 #
-# The arguments are joined with | into a single -D value, since a -D cannot
-# carry a CMake list; a snapshot case must therefore not need an argument
-# containing a |.
+#   AddSnapshotTest(PathList documented-default
+#       ENV  "PATHLIST_TEST_PATH=C:\\Dir1|C:\\Dir2|C:\\Dir1"
+#       EXIT 1
+#       PATHLIST_TEST_PATH --no-header --no-existance-check
+#   )
+#
+# ENV sets one environment variable, NAME=VALUE, for that run alone - the only
+# way to hold an app that reads one to a fixed output. EXIT is the exit code the
+# run is expected to end on, for an app that reports what it found that way;
+# anything else fails the test, so a case cannot pass by crashing.
+#
+# A semicolon travels as | on both ARGS and ENV, since a -D cannot carry a
+# CMake list: the runner turns each one back before it is used. So no snapshot
+# case can need an argument or an environment value containing a |.
+#
+# Both are also wrapped in [ ] for the trip. A -D value that ends in a space
+# does not arrive with it - GUIDGen's -d ", " reached the runner as "," and
+# that case had been failing ever since it was recorded - and a bracket on each
+# end means no value ever ends in one.
 #
 # The test runs the built executable, so the target has to be built first -
 # `ctest` on its own does not build. Build, then test.
 function(AddSnapshotTest target name)
     set(snapshotFile "${CMAKE_CURRENT_SOURCE_DIR}/snapshots/${name}.txt")
 
-    string(REPLACE ";" "|" encodedArguments "${ARGN}")
+    set(environment "")
+    set(expectedResult 0)
+    set(arguments "")
+
+    # ENV and EXIT are picked out by hand rather than with
+    # cmake_parse_arguments, which strips a trailing space from the arguments it
+    # hands back: GUIDGen's -d ", " is a delimiter whose space is the whole
+    # point of the case, and that case started failing the moment it went
+    # through there.
+    set(pendingKeyword "")
+    foreach(argument IN LISTS ARGN)
+        if(pendingKeyword STREQUAL "ENV")
+            set(environment "${argument}")
+            set(pendingKeyword "")
+        elseif(pendingKeyword STREQUAL "EXIT")
+            set(expectedResult "${argument}")
+            set(pendingKeyword "")
+        elseif(argument STREQUAL "ENV" OR argument STREQUAL "EXIT")
+            set(pendingKeyword "${argument}")
+        else()
+            list(APPEND arguments "${argument}")
+        endif()
+    endforeach()
+
+    if(NOT pendingKeyword STREQUAL "")
+        message(FATAL_ERROR "${target} snapshot ${name}: ${pendingKeyword} with no value after it")
+    endif()
+
+    string(REPLACE ";" "|" encodedArguments "${arguments}")
 
     add_test(
             NAME "${target}.snapshot.${name}"
             COMMAND "${CMAKE_COMMAND}"
                 "-DAPP=$<TARGET_FILE:${target}>"
-                "-DARGS=${encodedArguments}"
+                "-DARGS=[${encodedArguments}]"
+                "-DENVIRONMENT=[${environment}]"
+                "-DEXPECTED_RESULT=${expectedResult}"
                 "-DSNAPSHOT=${snapshotFile}"
                 -P "${CMAKE_SOURCE_DIR}/cmake/scripts/run_snapshot_test.cmake"
     )
