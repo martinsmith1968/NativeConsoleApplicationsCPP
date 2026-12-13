@@ -43,7 +43,7 @@ macro(ResolveProjectVersion)
     endif()
 endmacro()
 
-macro(BeginProjectCPP projectName description)
+macro(BeginProject projectName description)
     if("${description}" STREQUAL "")
         set(description "${projectName}")
     endif()
@@ -115,8 +115,10 @@ endmacro()
 ########################################################################################################################
 
 # Put the generated headers for this project on the include path. Directory
-# scope (rather than target_include_directories) because the Write* macros are
-# called before add_executable/add_library in most of the app CMakeLists files.
+# scope (rather than target_include_directories) because the Write* macros run
+# before the target exists - AddConsoleApp and AddStaticLibrary generate the
+# metadata first, so the sources that include AppDetails.h can be collected
+# once it is there.
 macro(SetupGeneratedAppFiles)
     set(APP_GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
     include_directories("${APP_GENERATED_DIR}")
@@ -162,7 +164,7 @@ endmacro()
 ## Source collection
 ########################################################################################################################
 
-macro(CollectSourceFilesCPP)
+macro(CollectSourceFiles)
     file(GLOB_RECURSE source_files
             ${PROJECT_SOURCE_DIR}/*.cpp
             ${PROJECT_SOURCE_DIR}/*.h
@@ -178,7 +180,7 @@ macro(CollectSourceFilesCPP)
     ShowFiles("Source" "${source_files}")
 endmacro()
 
-macro(CollectResourceFilesCPP)
+macro(CollectResourceFiles)
     # This used to glob *.rc from the source tree. The only .rc in the project is
     # the generated version resource, which now lives in the build tree.
     set(resource_files "")
@@ -187,4 +189,128 @@ macro(CollectResourceFilesCPP)
     endif()
 
     ShowFiles("Resource" "${resource_files}")
+endmacro()
+
+
+########################################################################################################################
+## Project kinds
+##
+## One macro per kind of thing this repository builds. Everything they take is
+## something that genuinely differs between projects: a name, a description, the
+## year its copyright starts, an icon, what it links. The seven lines that do
+## not differ - generate the metadata header, generate the version resource,
+## declare the target, collect the sources, collect the resources, attach both
+## to the target - were copied into all four apps, where the only way to see
+## they were identical was to read all four.
+##
+## Macros, not functions: project(), include_directories() and the Write*
+## macros all act on the calling directory's scope, and a function would give
+## them a scope of its own that nothing outside would ever see.
+########################################################################################################################
+
+# Every project here belongs to the same company. Set once, from the top-level
+# CMakeLists; each project inherits it, and can still override with COMPANY.
+macro(SetDefaultCompanyName companyName)
+    set(APP_DEFAULT_COMPANY_NAME "${companyName}")
+endmacro()
+
+# Name, version, description, company, copyright, icon, generated metadata.
+#
+# The copyright is built from one number - the year the thing was first written
+# - rather than each project repeating the whole string around a {CURRENTYEAR}
+# placeholder whose rules were nowhere written down. A project with no
+# START_YEAR, or one that started this year, is copyright this year alone.
+macro(_BeginProjectWithMetadata projectName description startYear icon company)
+    BeginProject(${projectName} "${description}")
+
+    if("${company}" STREQUAL "")
+        SetProjectCompanyName("${APP_DEFAULT_COMPANY_NAME}")
+    else()
+        SetProjectCompanyName("${company}")
+    endif()
+
+    string(TIMESTAMP thisYear "%Y")
+    if("${startYear}" STREQUAL "" OR "${startYear}" STREQUAL "${thisYear}")
+        SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} {CURRENTYEAR}")
+    else()
+        SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} ${startYear}-{CURRENTYEAR}")
+    endif()
+
+    # Before WriteAppDetailsResources, which is the ordering every app's
+    # CMakeLists used to have to get right for itself: an icon set after it was
+    # accepted and then silently left out of the resource.
+    if(NOT "${icon}" STREQUAL "")
+        SetProjectIcon("${icon}")
+    endif()
+
+    WriteAppDetailsHeader()
+    WriteAppDetailsResources()
+endmacro()
+
+# The sources, the generated version resource, and what the target links.
+macro(_EndProjectWithSources linkLibraries)
+    CollectSourceFiles()
+    CollectResourceFiles()
+
+    # https://discourse.cmake.org/t/how-to-use-resource-files-rc-in-cmake/2628
+    target_sources(${PROJECT_NAME} PRIVATE ${source_files})
+    target_sources(${PROJECT_NAME} PRIVATE ${resource_files})
+
+    if(NOT "${linkLibraries}" STREQUAL "")
+        target_link_libraries(${PROJECT_NAME} ${linkLibraries})
+    endif()
+endmacro()
+
+# A console application: one self-contained executable in Output/<Config>.
+#
+#   AddConsoleApp(PathList "Display the defined directories of PATH"
+#       START_YEAR 2001
+#       ICON       assets/folder.ico
+#       LINK       dnx_utilities
+#   )
+#
+# INCLUDE adds an include root for this app alone, for a third party header
+# that needs one of its own.
+macro(AddConsoleApp projectName description)
+    cmake_parse_arguments(app "" "START_YEAR;ICON;COMPANY" "LINK;INCLUDE" ${ARGN})
+
+    _BeginProjectWithMetadata(${projectName} "${description}"
+            "${app_START_YEAR}" "${app_ICON}" "${app_COMPANY}")
+
+    add_executable(${PROJECT_NAME})
+
+    foreach(includeDirectory IN LISTS app_INCLUDE)
+        include_directories("${includeDirectory}")
+    endforeach()
+
+    _EndProjectWithSources("${app_LINK}")
+endmacro()
+
+# A static library for the applications to link.
+#
+#   AddStaticLibrary(dnx_utilities "DNX Utilities" START_YEAR 2011)
+macro(AddStaticLibrary projectName description)
+    cmake_parse_arguments(lib "" "START_YEAR;COMPANY" "LINK" ${ARGN})
+
+    _BeginProjectWithMetadata(${projectName} "${description}"
+            "${lib_START_YEAR}" "" "${lib_COMPANY}")
+
+    add_library(${PROJECT_NAME})
+
+    # PUBLIC, so a consumer of this library gets the include root it needs -
+    # app code includes these headers as "src/Strings.h".
+    target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+    _EndProjectWithSources("${lib_LINK}")
+endmacro()
+
+# The tests subdirectory of a project, where it has one.
+#
+# BUILD_TESTING comes from include(CTest) at the root and defaults to ON. The
+# EXISTS check is what lets this be called unconditionally by every project,
+# including the ones that have no tests yet.
+macro(AddProjectTests)
+    if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+        add_subdirectory("tests")
+    endif()
 endmacro()

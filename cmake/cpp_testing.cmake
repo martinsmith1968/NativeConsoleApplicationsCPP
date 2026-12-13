@@ -65,3 +65,52 @@ function(AddSnapshotTest target name)
                 -P "${CMAKE_SOURCE_DIR}/cmake/scripts/run_snapshot_test.cmake"
     )
 endfunction()
+
+########################################################################################################################
+## Test projects
+########################################################################################################################
+
+# A GoogleTest executable, built to Output.Tests and registered with CTest test
+# by test.
+#
+#   AddTestProject(BannerText_tests "BannerText unit tests"
+#       INCLUDE ".."
+#       LINK    dnx_utilities
+#   )
+#
+# INCLUDE is relative to the tests directory, which is how a test reaches the
+# headers of the app it is testing. No generated AppDetails.h here: a test
+# runner carries no version resource and is not shipped.
+macro(AddTestProject projectName description)
+    cmake_parse_arguments(test "" "" "INCLUDE;LINK" ${ARGN})
+
+    BeginProject(${projectName} "${description}")
+
+    SetTestOutputPath()
+    FetchGoogleTest()
+
+    # CONFIGURE_DEPENDS so adding a test file triggers a reconfigure rather than
+    # being silently left out of the build.
+    file(GLOB_RECURSE source_files CONFIGURE_DEPENDS
+            ${PROJECT_SOURCE_DIR}/*.cpp
+    )
+    ShowFiles("Test" "${source_files}")
+
+    add_executable(${PROJECT_NAME} ${source_files})
+
+    foreach(includeDirectory IN LISTS test_INCLUDE)
+        target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${includeDirectory}")
+    endforeach()
+
+    target_link_libraries(${PROJECT_NAME}
+            PRIVATE
+            GTest::gtest_main
+            ${test_LINK}
+    )
+
+    # Registers each TEST() with CTest, so `ctest` reports them individually.
+    # Deliberately no custom ALL target running the executable: that would make
+    # a failing test a build failure and would duplicate what ctest already does.
+    include(GoogleTest)
+    gtest_discover_tests(${PROJECT_NAME})
+endmacro()

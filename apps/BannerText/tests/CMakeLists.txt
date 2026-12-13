@@ -1,32 +1,12 @@
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_testing.cmake")
 
-BeginProjectCPP(BannerText_tests "BannerText unit tests")
-
-SetTestOutputPath()
-FetchGoogleTest()
-
-# CONFIGURE_DEPENDS so adding a test file triggers a reconfigure rather than
-# being silently left out of the build.
-file(GLOB_RECURSE source_files CONFIGURE_DEPENDS
-        ${PROJECT_SOURCE_DIR}/*.cpp
+AddTestProject(BannerText_tests "BannerText unit tests"
+    # The app's own directory, for Banner.hpp. Only the rendering is tested
+    # here, which is header only and knows nothing about CLI11 or AppDetails.h -
+    # so the generated app header is deliberately not on this include path.
+    INCLUDE ".."
+    LINK    dnx_utilities
 )
-ShowFiles("Test" "${source_files}")
-
-add_executable(${PROJECT_NAME} ${source_files})
-
-# The app's own directory, for Banner.hpp. Only the rendering is tested here,
-# which is header only and knows nothing about CLI11 or AppDetails.h - so the
-# generated app header is deliberately not on this include path.
-target_include_directories(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
-
-target_link_libraries(${PROJECT_NAME}
-        PRIVATE
-        GTest::gtest_main
-        dnx_utilities
-)
-
-include(GoogleTest)
-gtest_discover_tests(${PROJECT_NAME})
 
 ########################################################################################################################
 ## Snapshot tests - the app's actual console output
