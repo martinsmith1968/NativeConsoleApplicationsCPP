@@ -7,10 +7,6 @@ set(targetDownloadDirectory "${CMAKE_CURRENT_SOURCE_DIR}/download")
 set(targetDownloadFileName "${targetDownloadDirectory}/${downloadFileVersionName}")
 set(targetExtractDirectory "${targetDownloadDirectory}/stduuid-1.2.3")
 
-set(fileVersionName "stduuid-1.2.3.zip")
-set(targetDirectory "${CMAKE_CURRENT_SOURCE_DIR}/download")
-set(targetFileName "${targetDirectory}/${fileVersionName}")
-
 file(MAKE_DIRECTORY
         ${targetDownloadDirectory}
 )
@@ -46,4 +42,8 @@ file(INSTALL
         PATTERN "*.*"
 )
 
-include_directories("${PROJECT_SOURCE_DIR}/gsl")
+# No include_directories here. The one that used to be pointed at
+# ${PROJECT_SOURCE_DIR}/gsl - the repository root, since this directory calls
+# no project() - and was directory scoped around no target, so it did nothing
+# either way. uuid.h really does need gsl/span on an include path, and the
+# consumer that includes it says so: see apps/GUIDGen/CMakeLists.txt.

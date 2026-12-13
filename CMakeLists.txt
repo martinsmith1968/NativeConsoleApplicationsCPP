@@ -8,7 +8,7 @@ project(NativeConsoleApps)
 
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 
-# version.env is the single place a version number is written here, for both
+# version.properties is the single place a version number is written here, for both
 # this build and the CI pipeline. Read before any add_subdirectory, so every
 # project below inherits what it needs to resolve its own version.
 ReadVersionEnv()
