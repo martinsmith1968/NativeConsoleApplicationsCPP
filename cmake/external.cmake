@@ -18,21 +18,41 @@ include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 ## URL and which directories to copy out, so that is all a wrapper now states.
 ########################################################################################################################
 
-# A single header, downloaded straight into the wrapper directory.
+# A single header, downloaded under this wrapper's download/ and then copied
+# up into the wrapper directory under the name the build includes.
 #
-#   FetchExternalHeader("https://github.com/.../CLI11.hpp" CLI11.hpp)
-macro(FetchExternalHeader url fileName)
-    set(externalTargetFileName "${CMAKE_CURRENT_SOURCE_DIR}/${fileName}")
+# Two reasons it is not just downloaded straight to its final name. The
+# downloaded name carries the version, so a version bump downloads a file that
+# is not there yet instead of being skipped by an "already downloaded" check
+# that cannot tell the versions apart. And everything under download/ is what
+# CI caches, so a flaky upstream cannot fail a build.
+#
+#   FetchExternalHeader("https://github.com/.../v2.7.2/CLI11.hpp"
+#                       "CLI11-2.7.2.hpp" "CLI11.hpp")
+macro(FetchExternalHeader url downloadFileName installedFileName)
+    set(externalDownloadDirectory "${CMAKE_CURRENT_SOURCE_DIR}/download")
+    set(externalDownloadFileName  "${externalDownloadDirectory}/${downloadFileName}")
+    set(externalInstalledFileName "${CMAKE_CURRENT_SOURCE_DIR}/${installedFileName}")
 
-    if(NOT EXISTS "${externalTargetFileName}")
-        StatusMessage("Downloading : ${fileName}")
+    file(MAKE_DIRECTORY "${externalDownloadDirectory}")
+
+    if(NOT EXISTS "${externalDownloadFileName}")
+        StatusMessage("Downloading : ${downloadFileName}")
         file(DOWNLOAD
                 "${url}"
-                "${externalTargetFileName}"
+                "${externalDownloadFileName}"
                 STATUS fileStatus
         )
         StatusMessage("File Status : ${fileStatus}")
     endif()
+
+    # ONLY_IF_DIFFERENT: this header is included by every app, so copying it
+    # unconditionally would touch it on each configure and rebuild everything.
+    file(COPY_FILE
+            "${externalDownloadFileName}"
+            "${externalInstalledFileName}"
+            ONLY_IF_DIFFERENT
+    )
 endmacro()
 
 # An archive, downloaded and extracted under this wrapper's download/.

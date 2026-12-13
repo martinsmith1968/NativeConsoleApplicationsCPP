@@ -135,40 +135,46 @@ about the message text it was not given.
 
 ```text
 BannerText v2.0 - Display a Text Banner in the console
-Usage: BannerText [OPTIONS] message-text...
 
-Positionals:
+
+BannerText [OPTIONS] message-text...
+
+
+POSITIONALS:
   message-text TEXT ... REQUIRED
                               The Text to display (repeat for multiple lines)
 
-Options:
-  -h,--help                   Print this help message and exit
+OPTIONS:
+  -h,     --help              Print this help message and exit
   -?                          Print this help message and exit
-  -v,--version                Display program version information and exit
-  -@,--config :FILE:FILE [BannerText.config]
+  -v,     --version           Display program version information and exit
+  -@,     --config :FILE:FILE [BannerText.config]  
                               Stored config options file (TOML format)
-  --message-text TEXT ... REQUIRED
+          --message-text TEXT ... REQUIRED 
                               The Text to display (repeat for multiple lines)
-  --header-line-char CHAR     [-hlc] The character to use for header lines
-  --header-line-count INT:NONNEGATIVE
+          --header-line-char CHAR 
+                              [-hlc] The character to use for header lines
+          --header-line-count INT:NONNEGATIVE 
                               [-hln] The number of header lines to print
-  --footer-line-char CHAR     [-flc] The character to use for footer lines
-  --footer-line-count INT:NONNEGATIVE
+          --footer-line-char CHAR 
+                              [-flc] The character to use for footer lines
+          --footer-line-count INT:NONNEGATIVE 
                               [-fln] The number of footer lines to print
-  --text-line-char CHAR       [-tlc] The character to use for text line prefix/suffix
-  --title-prefix-count INT:NONNEGATIVE
+          --text-line-char CHAR 
+                              [-tlc] The character to use for text line prefix/suffix
+          --title-prefix-count INT:NONNEGATIVE 
                               [-tpc] The number of prefix characters before the text
-  --title-suffix-count INT:NONNEGATIVE
+          --title-suffix-count INT:NONNEGATIVE 
                               [-tsc] The number of suffix characters after the text
-  --title-prefix-gap-size INT:NONNEGATIVE
+          --title-prefix-gap-size INT:NONNEGATIVE 
                               [-tpgs] The number of spaces between the prefix and the text
-  --title-suffix-gap-size INT:NONNEGATIVE
+          --title-suffix-gap-size INT:NONNEGATIVE 
                               [-tsgs] The number of spaces between the text and the suffix
-  --text-alignment ENUM:value in {Center->2,Centre->2,Left->0,Right->1} OR {2,2,0,1} [0]
+          --text-alignment ENUM:value in {Center->2,Centre->2,Left->0,Right->1} OR {2,2,0,1} [0]  
                               [-ta] The alignment of the text within the banner
-  --min-total-length INT:NONNEGATIVE
+          --min-total-length INT:NONNEGATIVE 
                               [-minl] The minimum total line length (0 for none)
-  --max-total-length INT:NONNEGATIVE
+          --max-total-length INT:NONNEGATIVE 
                               [-maxl] The maximum total line length (0 for none)
 ```
 
