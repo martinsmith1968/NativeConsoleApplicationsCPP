@@ -191,7 +191,7 @@ jobs:
         uses: actions/checkout@v7
 
       # UCRT64 because its -static works as it comes, so CI builds through the
-      # plain branch of cmake/cpp_defaults.cmake and never exercises the aliasing
+      # plain branch of cmake/cpp_toolchain.cmake and never exercises the aliasing
       # the CLion bundle needs. CMake and Ninja come from the same MSYS2
       # environment so the toolchain and the build tools always agree, and so the
       # runner image CMake version does not matter (this project requires 4.0.2+).

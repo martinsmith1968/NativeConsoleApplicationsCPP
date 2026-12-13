@@ -1,5 +1,4 @@
-include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
-include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/cpp_toolchain.cmake")
 
 BeginProjectCPP(BannerText "Display a Text Banner in the console")
 SetProjectCompanyName("Martin Smith")

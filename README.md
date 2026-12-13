@@ -47,7 +47,7 @@ The apps are linked statically, so each one is a single self-contained 64-bit
 and that ships with Windows.
 
 This works with the **MinGW bundled with CLion** and with **MSYS2's `ucrt64`**
-(which CI uses). The two need different link lines, so `cmake/cpp_defaults.cmake`
+(which CI uses). The two need different link lines, so `cmake/cpp_toolchain.cmake`
 links a small program at configure time to decide which:
 
 - Where plain `-static` links, it is used.
@@ -58,7 +58,7 @@ links a small program at configure time to decide which:
 
 Neither branch falls back to a dynamically linked build. If neither can link,
 the build fails. The reasoning behind each flag is in the comments at the top of
-`cmake/cpp_defaults.cmake`.
+`cmake/cpp_toolchain.cmake`.
 
 > If you switch toolchains, delete the build directory first - the decision is
 > cached, so a stale cache will keep reporting the old answer.

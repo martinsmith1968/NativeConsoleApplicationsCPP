@@ -1,5 +1,4 @@
-include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
-include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/cpp_toolchain.cmake")
 
 BeginProjectCPP(PauseN "Pause console output for a keypress, or a timeout")
 SetProjectCompanyName("Martin Smith")

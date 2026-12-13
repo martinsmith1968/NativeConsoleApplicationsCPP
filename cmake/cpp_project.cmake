@@ -1,7 +1,10 @@
+# Definitions only, so one inclusion serves the whole configure.
+include_guard(GLOBAL)
+
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 
 ########################################################################################################################
-## Macros
+## Project definition
 ########################################################################################################################
 
 macro(SetProjectCompanyName companyName)
@@ -50,6 +53,11 @@ macro(BeginProjectCPP projectName description)
             DESCRIPTION "${description}"
     )
     StartProject()
+
+    # After project(), so it names the project it is talking about. At the
+    # bottom of this file, where it used to be, it ran at include time and
+    # reported whichever project was current - usually the parent directory's.
+    StatusMessage("C++ : ${CMAKE_CXX_COMPILER_ID} v${CMAKE_CXX_COMPILER_VERSION} : ${PROJECT_NAME}")
 endmacro()
 
 macro(BuildBestVersionNumber)
@@ -180,8 +188,3 @@ macro(CollectResourceFilesCPP)
 
     ShowFiles("Resource" "${resource_files}")
 endmacro()
-
-########################################################################################################################
-## Initialisation
-########################################################################################################################
-StatusMessage("C++ : ${CMAKE_CXX_COMPILER_ID} v${CMAKE_CXX_COMPILER_VERSION} : ${PROJECT_NAME}")

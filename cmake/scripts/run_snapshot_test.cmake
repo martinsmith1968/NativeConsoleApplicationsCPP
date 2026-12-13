@@ -1,5 +1,6 @@
 # Driver for one snapshot test. Run with cmake -P by the test AddSnapshotTest
-# registers - never included by a CMakeLists.
+# registers - never included by a CMakeLists, which is why it lives under
+# cmake/scripts rather than beside the modules.
 #
 # Runs APP with ARGS and compares its standard output against the file named by
 # SNAPSHOT. ARGS arrives as a single value with | between arguments, because a

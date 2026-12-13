@@ -1,7 +1,4 @@
-include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
-include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
-include("${CMAKE_SOURCE_DIR}/cmake/googletest.cmake")
-include("${CMAKE_SOURCE_DIR}/cmake/snapshot_tests.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/cpp_testing.cmake")
 
 BeginProjectCPP(BannerText_tests "BannerText unit tests")
 

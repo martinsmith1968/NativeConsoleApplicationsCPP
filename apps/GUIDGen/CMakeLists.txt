@@ -1,5 +1,4 @@
-include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
-include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/cpp_toolchain.cmake")
 
 BeginProjectCPP(GUIDGen "Generate GUIDs, optionally with formatting")
 SetProjectCompanyName("Martin Smith")
@@ -17,7 +16,7 @@ CollectResourceFilesCPP()
 target_sources(${PROJECT_NAME} PRIVATE ${source_files})
 target_sources(${PROJECT_NAME} PRIVATE ${resource_files})
 
-# Not redundant with the extern/ directory that cpp_defaults.cmake adds:
+# Not redundant with the extern/ directory that cpp_toolchain.cmake adds:
 # stduuid's uuid.h includes <gsl/span>, and the gsl headers it ships sit under
 # extern/stduuid/gsl, so that directory has to be an include root of its own.
 include_directories("${CMAKE_SOURCE_DIR}/extern/stduuid")
