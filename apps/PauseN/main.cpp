@@ -16,12 +16,14 @@ int main(const int argc, char* argv[])
     CLI11_PARSE(options.Application, argc, argv);
 
     // Start
-    cout << options.GetFormattedMessageText();
+    cout << options.Pause.PromptText();
 
-    const auto start_time = time(nullptr);
-    const auto exit_time  = start_time + options.TimeoutSeconds;
-    const auto sleepDuration = chrono::duration<double, milli>(options.SleepMilliseconds);
+    const auto startTime     = time(nullptr);
+    const auto sleepDuration = chrono::duration<double, milli>(options.Pause.SleepMilliseconds);
 
+    // do/while, so the keyboard is read at least once however short the timeout
+    // is. Whether the clock says to carry on is PauseSettings::KeepWaiting; the
+    // keypress is the only part that needs to be here.
     do
     {
         if (_kbhit())
@@ -31,7 +33,7 @@ int main(const int argc, char* argv[])
         }
         this_thread::sleep_for(sleepDuration);
     }
-    while (time(nullptr) < exit_time || options.TimeoutSeconds == 0);
+    while (options.Pause.KeepWaiting(startTime, time(nullptr)));
 
     cout << endl;
 
