@@ -2,6 +2,7 @@
 
 #include "AppDetails.h"
 #include "CLI/CLI11.hpp"
+#include "src/EnumUtils.h"
 #include "src/Strings.h"
 #include "Banner.hpp"
 #include "CommandLine.hpp"
@@ -16,11 +17,12 @@ using namespace CLI;
 using namespace DNX::Utilities;
 using namespace AppDetails;
 
-// A vector of pairs rather than a map, because CLI11 renders the help text in
-// the container's own order. A map sorts by name, which listed these as
+// A vector of pairs rather than a map, so the help text lists these in the
+// order they are written here. A map sorts by name, which listed them as
 // {Center,Centre,Left,Right} - alphabetical, and so unrelated to the order the
 // enum declares or to which one is the default. Center and Centre are both
-// here deliberately, two spellings of the one value.
+// here deliberately, two spellings of the one value, and DescribeValueMapping
+// is what joins them into the one entry rather than two.
 inline std::vector<std::pair<std::string, TextAlignmentType>> TextAlignmentTypeMap{
     { "Left", TextAlignmentType::Left },
     { "Right", TextAlignmentType::Right },
@@ -89,7 +91,8 @@ public:
                    ->check(CLI::NonNegativeNumber);
         Application.add_option("-ta,--text-alignment", this->Layout.TextAlignment, "The alignment of the text within the banner")
                    ->default_val(TextAlignmentType::Left)
-                   ->transform(CLI::CheckedTransformer(TextAlignmentTypeMap, CLI::ignore_case));
+                   ->transform(CLI::CheckedTransformer(TextAlignmentTypeMap, CLI::ignore_case)
+                                   .description(DescribeValueMapping(TextAlignmentTypeMap)));
         Application.add_option("-minl,--min-total-length", this->Layout.MinTotalLength, "The minimum total line length (0 for none)")
                    ->check(CLI::NonNegativeNumber);
         Application.add_option("-maxl,--max-total-length", this->Layout.MaxTotalLength, "The maximum total line length (0 for none)")

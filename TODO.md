@@ -7,10 +7,12 @@
   be the name with `--existance-check` kept as an alias.
 - [ ] The summary counts read "1 directories that do not exist" - singular and
   plural are not distinguished anywhere in it.
-- [ ] `BannerText --text-alignment` lists its numeric values as `{0,1,2,2}`,
-  because `Center` and `Centre` are two names for the one value. CLI11 builds
-  that list from the mapping, so suppressing the repeat means either dropping
-  the second spelling or describing the option by hand.
+- [x] `BannerText --text-alignment` listed its numeric values as `{0,1,2,2}`,
+  because `Center` and `Centre` are two names for the one value. It now reads
+  `{Left->0,Right->1,Center,Centre->2} OR {0,1,2}`: `DescribeValueMapping` in
+  `EnumUtils.h` renders the mapping with the names grouped by value, and every
+  enum option passes it to CLI11 as the validator's description. What goes
+  between two names for the one value is a parameter, a comma by default.
 
 ### General
 

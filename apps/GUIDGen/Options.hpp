@@ -2,6 +2,7 @@
 
 #include "AppDetails.h"
 #include "CLI/CLI11.hpp"
+#include "src/EnumUtils.h"
 #include "src/Strings.h"
 #include "GuidFormat.hpp"
 #include "Generators/GUIDGeneratorFactory.hpp"
@@ -78,9 +79,11 @@ public:
         Application.add_option("-d,--delimiter", this->Formatting.Delimiter, "The delimiter between generated GUIDs");
         Application.add_option("-f,--format", this->Formatting.Format, "The format to use when displaying GUIDs. Use " + GuidFormat::PLACEHOLDER_GUID + " for the value and " + GuidFormat::PLACEHOLDER_INDEX + " for its position");
         Application.add_option("-c,--case", this->Formatting.CaseConversion, "Set the case of the generated value")
-           ->transform(CLI::CheckedTransformer(CaseConversionTypeMap, CLI::ignore_case));
+           ->transform(CLI::CheckedTransformer(CaseConversionTypeMap, CLI::ignore_case)
+                           .description(DescribeValueMapping(CaseConversionTypeMap)));
         Application.add_option("-m,--mode", this->GenerationMode, "Define the generator algorithm to use")
-           ->transform(CLI::CheckedTransformer(GUIDGenerationModeTypeMap, CLI::ignore_case));
+           ->transform(CLI::CheckedTransformer(GUIDGenerationModeTypeMap, CLI::ignore_case)
+                           .description(DescribeValueMapping(GUIDGenerationModeTypeMap)));
     }
 };
 

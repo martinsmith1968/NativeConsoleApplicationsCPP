@@ -2,6 +2,7 @@
 
 #include "AppDetails.h"
 #include "CLI/CLI11.hpp"
+#include "src/EnumUtils.h"
 #include "src/Strings.h"
 #include "src/FileUtils.h"
 #include <string>
@@ -85,7 +86,8 @@ public:
         Application.add_option("-e,--empty-indicator", this->EmptyIndicator, "The indicator when a directory entry is empty / blank (Default: '" + Strings::ToString(DEFAULT_EMPTY_INDICATOR) + "')");
         Application.add_option("-y,--summary-display", this->ShowSummaryType, "Control the Summary display")
             ->default_val(ShowSummaryType::Auto)
-            ->transform(CLI::CheckedTransformer(ShowSummaryTypeMap, CLI::ignore_case));
+            ->transform(CLI::CheckedTransformer(ShowSummaryTypeMap, CLI::ignore_case)
+                            .description(DescribeValueMapping(ShowSummaryTypeMap)));
     }
 };
 
