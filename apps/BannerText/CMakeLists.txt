@@ -1,9 +1,9 @@
 include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/cpp_defaults.cmake")
 
-BeginProjectCPP(BannerText "Show Banner messages to the console")
+BeginProjectCPP(BannerText "Display a Text Banner in the console")
 SetProjectCompanyName("Martin Smith")
-SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2025-{CURRENTYEAR}")
+SetProjectCopyright("Copyright (c) ${APP_COMPANY_NAME} 2018-{CURRENTYEAR}")
 
 WriteAppDetailsHeader()
 WriteAppDetailsResources()
@@ -21,3 +21,9 @@ target_link_libraries(
     ${PROJECT_NAME}
     dnx_utilities
 )
+
+# Process Tests
+# BUILD_TESTING comes from include(CTest) at the root and defaults to ON.
+if(BUILD_TESTING)
+    add_subdirectory("tests")
+endif()

@@ -8,7 +8,7 @@
 
 - [ ] Tests via GoogleTest
 - [ ] Tests into separate projects (via CMake)
-- [ ] Introduce some app output tests
+- [x] Introduce some app output tests (snapshots - see `cmake/snapshot_tests.cmake`, used by `apps/BannerText/tests`)
 - [ ] Invoke via CI
 
 ## Enhancements
