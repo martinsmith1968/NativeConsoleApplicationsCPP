@@ -1,3 +1,9 @@
+# Nothing here but function, macro and variable definitions, and a CMake
+# function is global once defined - so one inclusion serves the whole
+# configure, whichever directory asks for it. Modules that carry directory
+# scoped state cannot be guarded this way: see cmake/cpp_toolchain.cmake.
+include_guard(GLOBAL)
+
 ########################################################################################################################
 ## Functions
 ########################################################################################################################
@@ -168,9 +174,18 @@ endmacro()
 
 
 ########################################################################################################################
-## Initialisation
+## Environment banner
+##
+## Called once, from the top-level CMakeLists. This used to run at the bottom of
+## this file, at include time, which meant it printed two or three times for
+## every directory - each app includes a module chain that reaches this file
+## more than once - and reported ${PROJECT_NAME} as whichever project happened
+## to be current rather than anything to do with the banner.
 ########################################################################################################################
-BannerStart("CMake v${CMAKE_VERSION} : ${PROJECT_NAME} [${CMAKE_HOST_SYSTEM_NAME} ${CMAKE_HOST_SYSTEM_PROCESSOR} - ${CMAKE_SYSTEM})")
-SetOSInfo()
-BannerMessage("${CMAKE_CURRENT_SOURCE_DIR}")
-BannerEnd()
+
+macro(ShowEnvironmentBanner)
+    BannerStart("CMake v${CMAKE_VERSION} : ${PROJECT_NAME} [${CMAKE_HOST_SYSTEM_NAME} ${CMAKE_HOST_SYSTEM_PROCESSOR} - ${CMAKE_SYSTEM})")
+    SetOSInfo()
+    BannerMessage("${CMAKE_CURRENT_SOURCE_DIR}")
+    BannerEnd()
+endmacro()

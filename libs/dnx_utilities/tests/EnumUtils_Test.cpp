@@ -4,6 +4,8 @@
 
 #include <list>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace DNX::Utilities;
 
@@ -131,4 +133,133 @@ TEST(TextEnum_DefaultsToInt, MapsBothWays)
 
     EXPECT_EQ("Two", numbers.GetText(2));
     EXPECT_EQ(1, numbers.GetValue("One"));
+}
+
+//------------------------------------------------------------------------------
+// DescribeValueMapping
+//
+// What a command line option shows for the set of values it accepts. The shape
+// is CLI11's, because it replaces what CLI11 would have generated for the same
+// mapping: the names with their values, then the values on their own.
+//------------------------------------------------------------------------------
+
+namespace
+{
+    enum Alignment
+    {
+        Left = 0,
+        Right,
+        Center,
+    };
+}
+
+TEST(DescribeValueMapping, NamesEachValueInTheOrderGiven)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Left", Left },
+        { "Right", Right },
+        { "Center", Center },
+    };
+
+    EXPECT_EQ("value in {Left->0,Right->1,Center->2} OR {0,1,2}",
+              DescribeValueMapping(mapping));
+}
+
+// The order is the mapping's own, not the values' - that is the whole reason
+// these mappings are vectors rather than maps.
+TEST(DescribeValueMapping, KeepsTheMappingsOrderRatherThanSorting)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Center", Center },
+        { "Left", Left },
+    };
+
+    EXPECT_EQ("value in {Center->2,Left->0} OR {2,0}",
+              DescribeValueMapping(mapping));
+}
+
+// The case this exists for. CLI11 would render both spellings as entries of
+// their own and list 2 twice in the values.
+TEST(DescribeValueMapping, JoinsTwoNamesForOneValue)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Left", Left },
+        { "Right", Right },
+        { "Center", Center },
+        { "Centre", Center },
+    };
+
+    EXPECT_EQ("value in {Left->0,Right->1,Center,Centre->2} OR {0,1,2}",
+              DescribeValueMapping(mapping));
+}
+
+TEST(DescribeValueMapping, JoinsEveryNameForOneValue)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Center", Center },
+        { "Centre", Center },
+        { "Middle", Center },
+    };
+
+    EXPECT_EQ("value in {Center,Centre,Middle->2} OR {2}",
+              DescribeValueMapping(mapping));
+}
+
+// A value is listed where it is first named, so a repeat later in the mapping
+// joins the entry already there rather than adding one at the end.
+TEST(DescribeValueMapping, GroupsNamesThatAreNotAdjacent)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Center", Center },
+        { "Left", Left },
+        { "Centre", Center },
+    };
+
+    EXPECT_EQ("value in {Center,Centre->2,Left->0} OR {2,0}",
+              DescribeValueMapping(mapping));
+}
+
+// The separator between two names for the one value is the caller's, for where
+// the grouping wants to stand out from the entries around it.
+TEST(DescribeValueMapping, TakesTheSeparatorBetweenNames)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Left", Left },
+        { "Center", Center },
+        { "Centre", Center },
+    };
+
+    EXPECT_EQ("value in {Left->0,Center/Centre->2} OR {0,2}",
+              DescribeValueMapping(mapping, "/"));
+    EXPECT_EQ("value in {Left->0,Center or Centre->2} OR {0,2}",
+              DescribeValueMapping(mapping, " or "));
+}
+
+// It separates names, and nothing else: an entry that has only one name never
+// sees it, and the entries are divided by a comma whatever it is.
+TEST(DescribeValueMapping, LeavesTheRestOfTheListAlone)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Left", Left },
+        { "Right", Right },
+    };
+
+    EXPECT_EQ("value in {Left->0,Right->1} OR {0,1}",
+              DescribeValueMapping(mapping, "/"));
+}
+
+TEST(DescribeValueMapping, DescribesASingleValue)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping{
+        { "Left", Left },
+    };
+
+    EXPECT_EQ("value in {Left->0} OR {0}", DescribeValueMapping(mapping));
+}
+
+TEST(DescribeValueMapping, DescribesAnEmptyMapping)
+{
+    const std::vector<std::pair<std::string, Alignment>> mapping;
+
+    EXPECT_EQ("value in {} OR {}", DescribeValueMapping(mapping));
 }

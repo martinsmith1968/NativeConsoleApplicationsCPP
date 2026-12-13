@@ -1,31 +1,38 @@
 #pragma once
 
-#include "StandardGUIDGenerator.hpp"
+#include "BaseGUIDGenerator.hpp"
 #include "KashmirGUIDGenerator.hpp"
+#include "StandardGUIDGenerator.hpp"
 
-enum GUIDGeneratorType
+#include <memory>
+
+using namespace std;
+
+enum GUIDGenerationModeType
 {
     Standard = 0,
-    Kashmir,
+    Kashmir
 };
 
+//------------------------------------------------------------------------------
+// The generator for a mode.
+//
+// Built on demand rather than one of each held ready: the Kashmir generator
+// acquires a system random source in its constructor and throws if it cannot,
+// and the mode nobody asked for has no business doing either.
 class GUIDGeneratorFactory
 {
-private:
-    StandardGUIDGenerator _standard = StandardGUIDGenerator();
-    KashmirGUIDGenerator  _kashmir  = KashmirGUIDGenerator();
-
 public:
-    BaseGUIDGenerator& Create(GUIDGeneratorType type)
+    static unique_ptr<BaseGUIDGenerator> Create(const GUIDGenerationModeType mode)
     {
-        switch (type)
+        switch (mode)
         {
             case Kashmir:
-                return _kashmir;
+                return make_unique<KashmirGUIDGenerator>();
 
             case Standard:
             default:
-                return _standard;
+                return make_unique<StandardGUIDGenerator>();
         }
-    };
+    }
 };

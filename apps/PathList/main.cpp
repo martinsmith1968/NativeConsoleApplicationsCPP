@@ -1,35 +1,10 @@
 #include "Options.hpp"
 #include "DirectoriesSummary.hpp"
+#include "DirectoryKey.hpp"
 
 #include <iostream>
 
 using namespace std;
-
-//------------------------------------------------------------------------------
-// Comparison key for a PATH entry, used only for duplicate detection.
-//
-// A trailing separator is not significant, and on Windows paths are
-// case-insensitive, so "C:\Windows", "C:\Windows\" and "c:\windows" all name
-// the same directory and have to count as duplicates of each other.
-static string DirectoryKey(const string& directory)
-{
-    auto key = Strings::Trim(directory);
-
-    const auto directorySeparator    = FileSystemSettings::Current.DIRECTORY_SEPARATOR;
-    const auto altDirectorySeparator = FileSystemSettings::Current.ALT_DIRECTORY_SEPARATOR;
-
-    while (key.length() > 1
-        && (key.back() == directorySeparator || key.back() == altDirectorySeparator))
-    {
-        key.pop_back();
-    }
-
-#ifdef _WIN32
-    key = Strings::ToLower(key);
-#endif
-
-    return key;
-}
 
 //------------------------------------------------------------------------------
 // main
