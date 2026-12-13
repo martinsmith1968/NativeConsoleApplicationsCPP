@@ -1,7 +1,6 @@
 #pragma once
 
 #include "CLI/CLI11.hpp"
-#include <map>
 #include <string>
 #include <vector>
 
@@ -9,53 +8,25 @@ using namespace std;
 using namespace CLI;
 
 //------------------------------------------------------------------------------
-// Turns a raw command line into one CLI11 can parse, deciding for itself what
-// is an option and what is a line of banner text.
+// Sorts a raw command line into the options CLI11 understands and the lines of
+// banner text, which is everything else.
 //
-// Two things make this necessary, and both come from the command line this app
-// is documented as accepting:
-//
-// 1. The documented option names are single dash and multi character: -ta,
-//    -minl, -hlc. CLI11 cannot be given a name of that shape at all - a single
-//    dash name must be one character, and add_option("-ta,...") throws - so
-//    they are rewritten to their long equivalents before it sees them.
-//
-// 2. An argument that is not recognised is another line of the banner. It is
-//    never an error and, more importantly, never silently swallowed. That is
-//    what rules out single character short options here: while -t existed,
-//    -ta was read as -t with the attached value "a", so
-//        BannerText bob dave -ta Right
-//    quietly printed three left aligned lines in an "aa" frame instead of two
-//    right aligned ones in a "**" frame. Nothing warned, because as far as
-//    CLI11 was concerned the command line was valid.
+// An argument that is not a recognised option is another line of the banner.
+// It is never an error and, more importantly, never silently swallowed - which
+// it was: while a single character -t option existed, -ta was read as -t with
+// the attached value "a", so
+//     BannerText bob dave -ta Right
+// quietly printed three left aligned lines in an "aa" frame instead of two
+// right aligned ones in a "**" frame. Nothing warned, because as far as CLI11
+// was concerned the command line was valid. Options now carry their documented
+// single dash names, so there is no single character option for one of them to
+// be mistaken for - see Options, and allow_non_standard_option_names.
 //
 // Text is emitted after a -- marker, which is where CLI11 stops looking for
 // options, so a line of banner text is free to start with a dash.
 class CommandLine
 {
 private:
-    // The documented single dash names, and the long option each one means.
-    static const map<string, string>& Aliases()
-    {
-        static const map<string, string> aliases{
-            { "-hlc",  "--header-line-char" },
-            { "-hln",  "--header-line-count" },
-            { "-flc",  "--footer-line-char" },
-            { "-fln",  "--footer-line-count" },
-            { "-tlc",  "--text-line-char" },
-            { "-tpc",  "--title-prefix-count" },
-            { "-tsc",  "--title-suffix-count" },
-            { "-tpgs", "--title-prefix-gap-size" },
-            { "-tsgs", "--title-suffix-gap-size" },
-            { "-ta",   "--text-alignment" },
-            { "-minl", "--min-total-length" },
-            { "-maxl", "--max-total-length" },
-            { "-!",    "--version" },
-        };
-
-        return aliases;
-    }
-
     // The name part of "--name=value", or the whole argument.
     static string NameOf(const string& argument)
     {
@@ -85,12 +56,13 @@ private:
         if (!LooksLikeOption(argument))
             return {};
 
-        const auto name  = NameOf(argument);
-        const auto alias = Aliases().find(name);
-
-        const auto resolved = alias == Aliases().end()
-            ? argument
-            : alias->second + argument.substr(name.length());
+        // The one documented name CLI11 cannot be given, with or without
+        // non-standard option names: it rejects '!' as the first character of
+        // a name outright - valid_first_char requires a character above 33,
+        // and '!' is 33 - so this one is still rewritten.
+        const auto resolved = argument == "-!"
+            ? string{ "--version" }
+            : argument;
 
         return application.get_option_no_throw(NameOf(resolved)) == nullptr
             ? string{}
@@ -122,11 +94,6 @@ public:
 
             OptionArguments.push_back(resolved);
 
-            // An option written without an attached value takes the next
-            // argument as its value, whatever that looks like: -tlc - sets the
-            // line character to a dash. An argument that is itself an option
-            // is left alone, so a value left off reads as the missing value it
-            // is rather than consuming the option after it.
             const auto option = application.get_option_no_throw(NameOf(resolved));
 
             // get_expected_min, not get_type_size_max: CLI11 builds a flag by
@@ -136,6 +103,11 @@ public:
             if (resolved.find('=') != string::npos || option->get_expected_min() == 0)
                 continue;
 
+            // An option written without an attached value takes the next
+            // argument as its value, whatever that looks like: -tlc - sets the
+            // line character to a dash. An argument that is itself an option
+            // is left alone, so a value left off reads as the missing value it
+            // is rather than consuming the option after it.
             if (index + 1 < argc && !LooksLikeOption(argv[index + 1]))
             {
                 ++index;
@@ -161,17 +133,5 @@ public:
         }
 
         return arguments;
-    }
-
-    // The documented single dash name for a long option, for the help screen.
-    static string AliasFor(const string& longName)
-    {
-        for (const auto& alias : Aliases())
-        {
-            if (alias.second == longName)
-                return alias.first;
-        }
-
-        return {};
     }
 };

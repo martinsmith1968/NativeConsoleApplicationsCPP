@@ -24,14 +24,18 @@ namespace
 
         TestCommandLine()
         {
+            Application.allow_non_standard_option_names();
+
+            // -h would refuse any later -h... name, exactly as in Options.
+            Application.set_help_flag("--help", "Print this help message and exit");
             Application.set_help_all_flag("-?", "Print this help message and exit");
             Application.set_version_flag("-v,--version", "1.0");
 
             Application.add_option("message-text,--message-text", Text, "The Text to display")
                        ->required();
-            Application.add_option("--text-alignment", TextAlignment, "Alignment");
-            Application.add_option("--text-line-char", TextLineChar, "Text line character");
-            Application.add_option("--min-total-length", MinTotalLength, "Minimum length");
+            Application.add_option("-ta,--text-alignment", TextAlignment, "Alignment");
+            Application.add_option("-tlc,--text-line-char", TextLineChar, "Text line character");
+            Application.add_option("-minl,--min-total-length", MinTotalLength, "Minimum length");
         }
 
         [[nodiscard]] CommandLine Split(const vector<string>& arguments) const
@@ -58,7 +62,7 @@ TEST(CommandLine_Flags, AreNotWaitingForAValue)
 {
     const TestCommandLine commandLine;
 
-    for (const auto& flag : { "-v", "--version", "-?" })
+    for (const auto& flag : { "-v", "--version", "-?", "--help" })
     {
         const auto split = commandLine.Split({ flag });
 
@@ -73,13 +77,13 @@ TEST(CommandLine_Options, TakeTheFollowingArgumentAsTheirValue)
     const auto split = TestCommandLine().Split({ "-minl", "80" });
 
     EXPECT_EQ("", split.MissingValueOption);
-    EXPECT_EQ((vector<string>{ "--min-total-length", "80" }), split.OptionArguments);
+    EXPECT_EQ((vector<string>{ "-minl", "80" }), split.OptionArguments);
 }
 
 TEST(CommandLine_Options, ReportAMissingValueRatherThanTakingTheNextOption)
 {
-    EXPECT_EQ("--min-total-length", TestCommandLine().Split({ "-minl" }).MissingValueOption);
-    EXPECT_EQ("--min-total-length", TestCommandLine().Split({ "-minl", "-ta", "Left" }).MissingValueOption);
+    EXPECT_EQ("-minl", TestCommandLine().Split({ "-minl" }).MissingValueOption);
+    EXPECT_EQ("-minl", TestCommandLine().Split({ "-minl", "-ta", "Left" }).MissingValueOption);
 }
 
 TEST(CommandLine_Options, WithAnAttachedValueTakeNothingFurther)
@@ -98,7 +102,7 @@ TEST(CommandLine_Options, TakeAValueThatIsItselfADash)
     const auto split = TestCommandLine().Split({ "-tlc", "-" });
 
     EXPECT_EQ("", split.MissingValueOption);
-    EXPECT_EQ((vector<string>{ "--text-line-char", "-" }), split.OptionArguments);
+    EXPECT_EQ((vector<string>{ "-tlc", "-" }), split.OptionArguments);
 }
 
 TEST(CommandLine_Options, TakeANegativeNumberAsAValue)
@@ -106,30 +110,41 @@ TEST(CommandLine_Options, TakeANegativeNumberAsAValue)
     const auto split = TestCommandLine().Split({ "-minl", "-5" });
 
     EXPECT_EQ("", split.MissingValueOption);
-    EXPECT_EQ((vector<string>{ "--min-total-length", "-5" }), split.OptionArguments);
+    EXPECT_EQ((vector<string>{ "-minl", "-5" }), split.OptionArguments);
 }
 
 //------------------------------------------------------------------------------
 // The documented single dash names
-TEST(CommandLine_Aliases, BecomeTheirLongOption)
+TEST(CommandLine_DocumentedNames, AreRecognisedAsOptions)
 {
+    // The case that caught -ta being read as -t with the value "a": the
+    // alignment is an option, and only bob and dave are banner text.
     const auto split = TestCommandLine().Split({ "bob", "dave", "-ta", "Right" });
 
-    EXPECT_EQ((vector<string>{ "--text-alignment", "Right" }), split.OptionArguments);
+    EXPECT_EQ((vector<string>{ "-ta", "Right" }), split.OptionArguments);
     EXPECT_EQ((vector<string>{ "bob", "dave" }), split.TextArguments);
 }
 
-TEST(CommandLine_Aliases, KeepAnAttachedValue)
+TEST(CommandLine_DocumentedNames, KeepAnAttachedValue)
 {
-    EXPECT_EQ((vector<string>{ "--text-alignment=Right" }),
+    EXPECT_EQ((vector<string>{ "-ta=Right" }),
               TestCommandLine().Split({ "-ta=Right" }).OptionArguments);
 }
 
-TEST(CommandLine_Aliases, AreReportedForTheHelpScreen)
+TEST(CommandLine_DocumentedNames, TheLongFormWorksToo)
 {
-    EXPECT_EQ("-ta", CommandLine::AliasFor("--text-alignment"));
-    EXPECT_EQ("-minl", CommandLine::AliasFor("--min-total-length"));
-    EXPECT_EQ("", CommandLine::AliasFor("--no-such-option"));
+    EXPECT_EQ((vector<string>{ "--text-alignment", "Right" }),
+              TestCommandLine().Split({ "--text-alignment", "Right" }).OptionArguments);
+}
+
+// -! cannot be a CLI11 name at all: it rejects '!' as a first character, so it
+// is the one name still rewritten on the way in.
+TEST(CommandLine_DocumentedNames, TheVersionShorthandBecomesTheLongOption)
+{
+    const auto split = TestCommandLine().Split({ "-!" });
+
+    EXPECT_EQ("", split.MissingValueOption);
+    EXPECT_EQ((vector<string>{ "--version" }), split.OptionArguments);
 }
 
 //------------------------------------------------------------------------------
@@ -147,12 +162,12 @@ TEST(CommandLine_Unrecognised, IsPassedAfterThePositionalMarker)
 {
     // Without the marker, CLI11 would classify --bogus as an option it does
     // not know and refuse the whole command line.
-    EXPECT_EQ((vector<string>{ "--text-alignment", "Right", "--", "bob", "--bogus" }),
+    EXPECT_EQ((vector<string>{ "-ta", "Right", "--", "bob", "--bogus" }),
               TestCommandLine().Split({ "bob", "-ta", "Right", "--bogus" }).ToArguments());
 }
 
 TEST(CommandLine_Unrecognised, NoMarkerIsAddedWhenThereIsNoText)
 {
-    EXPECT_EQ((vector<string>{ "--text-alignment", "Right" }),
+    EXPECT_EQ((vector<string>{ "-ta", "Right" }),
               TestCommandLine().Split({ "-ta", "Right" }).ToArguments());
 }

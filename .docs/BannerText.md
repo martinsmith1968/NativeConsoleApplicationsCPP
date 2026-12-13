@@ -85,10 +85,12 @@ BannerText bob --bogus -zz
 
 Each option has a long `--name` and the short single dash name below, and
 either can be used. The short names are not conventional short options - they
-are several characters after a single dash - so they are resolved before the
-command line parser sees them. That is deliberate: it is what stops a short
-name being read as a different option with an attached value. See
-`apps/BannerText/CommandLine.hpp`.
+are several characters after a single dash - which CLI11 accepts through its
+`allow_non_standard_option_names()` modifier.
+
+There is no `-h`: a multi-character short name cannot share its first
+character with a single-character option, so `-h` and `-hlc` cannot both
+exist. Use `--help` or `-?`.
 
 | Short   | Long                       | Default |
 |---------|----------------------------|---------|
@@ -105,6 +107,9 @@ name being read as a different option with an attached value. See
 | `-minl` | `--min-total-length`       | 0       |
 | `-maxl` | `--max-total-length`       | 0       |
 | `-!`    | `--version`                |         |
+
+`-!` is the one name BannerText resolves for itself rather than through
+CLI11, which rejects `!` as the first character of an option name.
 
 `--text-alignment` takes `Left`, `Right` or `Center` (`Centre` is accepted
 too), case insensitively.
@@ -145,37 +150,37 @@ POSITIONALS:
                               The Text to display (repeat for multiple lines)
 
 OPTIONS:
-  -h,     --help              Print this help message and exit
+          --help              Print this help message and exit
   -?                          Print this help message and exit
   -v,     --version           Display program version information and exit
   -@,     --config :FILE:FILE [BannerText.config]  
                               Stored config options file (TOML format)
           --message-text TEXT ... REQUIRED 
                               The Text to display (repeat for multiple lines)
-          --header-line-char CHAR 
-                              [-hlc] The character to use for header lines
-          --header-line-count INT:NONNEGATIVE 
-                              [-hln] The number of header lines to print
-          --footer-line-char CHAR 
-                              [-flc] The character to use for footer lines
-          --footer-line-count INT:NONNEGATIVE 
-                              [-fln] The number of footer lines to print
-          --text-line-char CHAR 
-                              [-tlc] The character to use for text line prefix/suffix
-          --title-prefix-count INT:NONNEGATIVE 
-                              [-tpc] The number of prefix characters before the text
-          --title-suffix-count INT:NONNEGATIVE 
-                              [-tsc] The number of suffix characters after the text
-          --title-prefix-gap-size INT:NONNEGATIVE 
-                              [-tpgs] The number of spaces between the prefix and the text
-          --title-suffix-gap-size INT:NONNEGATIVE 
-                              [-tsgs] The number of spaces between the text and the suffix
-          --text-alignment ENUM:value in {Center->2,Centre->2,Left->0,Right->1} OR {2,2,0,1} [0]  
-                              [-ta] The alignment of the text within the banner
-          --min-total-length INT:NONNEGATIVE 
-                              [-minl] The minimum total line length (0 for none)
-          --max-total-length INT:NONNEGATIVE 
-                              [-maxl] The maximum total line length (0 for none)
+  -hlc,   --header-line-char CHAR 
+                              The character to use for header lines
+  -hln,   --header-line-count INT:NONNEGATIVE 
+                              The number of header lines to print
+  -flc,   --footer-line-char CHAR 
+                              The character to use for footer lines
+  -fln,   --footer-line-count INT:NONNEGATIVE 
+                              The number of footer lines to print
+  -tlc,   --text-line-char CHAR 
+                              The character to use for text line prefix/suffix
+  -tpc,   --title-prefix-count INT:NONNEGATIVE 
+                              The number of prefix characters before the text
+  -tsc,   --title-suffix-count INT:NONNEGATIVE 
+                              The number of suffix characters after the text
+  -tpgs,  --title-prefix-gap-size INT:NONNEGATIVE 
+                              The number of spaces between the prefix and the text
+  -tsgs,  --title-suffix-gap-size INT:NONNEGATIVE 
+                              The number of spaces between the text and the suffix
+  -ta,    --text-alignment ENUM:value in {Center->2,Centre->2,Left->0,Right->1} OR {2,2,0,1} [0]  
+                              The alignment of the text within the banner
+  -minl,  --min-total-length INT:NONNEGATIVE 
+                              The minimum total line length (0 for none)
+  -maxl,  --max-total-length INT:NONNEGATIVE 
+                              The maximum total line length (0 for none)
 ```
 
 ## Tests
