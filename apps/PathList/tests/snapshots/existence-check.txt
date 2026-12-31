@@ -1,0 +1,7 @@
+1~C:\Windows
+2*C:\PathList\Does\Not\Exist
+3~C:\Windows
+
+Summary
+1 directories that do not exist
+1 duplicate directories

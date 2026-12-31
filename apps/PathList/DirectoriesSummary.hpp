@@ -1,17 +1,14 @@
 #pragma once
 
-#include "AppDetails.h"
-#include "CLI/CLI11.hpp"
-#include "src/Strings.h"
-#include "src/FileUtils.h"
 #include <algorithm>
 #include <list>
 #include <string>
 
 using namespace std;
-using namespace CLI;
-using namespace DNX::Utilities;
-using namespace AppDetails;
+
+// No AppDetails.h, no CLI11 and no dnx_utilities: this is a tally of what the
+// scan found and uses none of them. Including them meant tests/ could not
+// compile this header without the app's generated metadata on its include path.
 
 class DirectoriesSummary
 {

@@ -56,3 +56,6 @@ lib/
 /apps/*/AppVersionInfo.rc
 /libs/*/AppDetails.h
 /libs/*/AppVersionInfo.rc
+
+# Claude's own utility scripts, not part of the build.
+/.claudetools/

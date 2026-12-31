@@ -1,0 +1,1 @@
+Waiting 1s, checking every 50ms

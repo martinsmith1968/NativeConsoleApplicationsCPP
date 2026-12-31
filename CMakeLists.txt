@@ -6,9 +6,15 @@ project(NativeConsoleApps)
 # - https://docs.zephyrproject.org/latest/contribute/style/cmake.html
 # - https://community.kde.org/Policies/CMake_Coding_Style
 
-include("${CMAKE_SOURCE_DIR}/cmake/common.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/cpp_project.cmake")
 
-# version.env is the single place a version number is written here, for both
+ShowEnvironmentBanner()
+
+# The company every project here belongs to, stated once rather than in each of
+# them. A project can still override it with COMPANY.
+SetDefaultCompanyName("Martin Smith")
+
+# version.properties is the single place a version number is written here, for both
 # this build and the CI pipeline. Read before any add_subdirectory, so every
 # project below inherits what it needs to resolve its own version.
 ReadVersionEnv()

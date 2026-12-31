@@ -2,10 +2,13 @@
 
 #include "AppDetails.h"
 #include "CLI/CLI11.hpp"
+#include "src/EnumUtils.h"
 #include "src/Strings.h"
 #include "src/FileUtils.h"
 #include <string>
 #include <format>
+#include <utility>
+#include <vector>
 
 using namespace std;
 using namespace CLI;
@@ -19,7 +22,11 @@ enum ShowSummaryType
     Auto,
 };
 
-inline std::map<std::string, ShowSummaryType> ShowSummaryTypeMap{
+// A vector of pairs rather than a map, because CLI11 renders the help text in
+// the container's own order. A map sorts by name, which listed these as
+// {Always,Auto,None} - alphabetical, and so unrelated to the order the enum
+// declares or to which one is the default.
+inline std::vector<std::pair<std::string, ShowSummaryType>> ShowSummaryTypeMap{
         { "None", ShowSummaryType::Never },
         { "Always", ShowSummaryType::Always },
         { "Auto", ShowSummaryType::Auto },
@@ -53,6 +60,8 @@ public:
 
         auto programPath = filesystem::path(programName).parent_path().string();
 
+        // -h, as agreed, is not a help shortcut here. --help and -? are.
+        Application.set_help_flag("--help", "Print this help message and exit");
         Application.set_help_all_flag("-?", "Print this help message and exit");
         Application.set_version_flag("-v,--version", APP_VERSION_HEADER + "\n" + APP_COPYRIGHT);
 
@@ -77,7 +86,8 @@ public:
         Application.add_option("-e,--empty-indicator", this->EmptyIndicator, "The indicator when a directory entry is empty / blank (Default: '" + Strings::ToString(DEFAULT_EMPTY_INDICATOR) + "')");
         Application.add_option("-y,--summary-display", this->ShowSummaryType, "Control the Summary display")
             ->default_val(ShowSummaryType::Auto)
-            ->transform(CLI::CheckedTransformer(ShowSummaryTypeMap, CLI::ignore_case));
+            ->transform(CLI::CheckedTransformer(ShowSummaryTypeMap, CLI::ignore_case)
+                            .description(DescribeValueMapping(ShowSummaryTypeMap)));
     }
 };
 
