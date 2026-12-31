@@ -119,3 +119,4 @@ run that produced it and the zip it shipped in. A local build leaves both 0.
 ## Additional Docs
 
 - [Future To Do](TODO.md)
+- [Spike: FTLC as this project's compiler](docs/spikes/ftlc.md)

@@ -43,3 +43,14 @@
   - [ ] FigLetText - listed in README, not started
   - [ ] ShowDateTime - listed in README, not started
   - [ ] Stopwatch - listed in README, not started
+
+## Spikes
+
+- [x] [FTLC](docs/spikes/ftlc.md) as the compiler - investigated, answer is no.
+      Its Windows target is a POSIX environment in a PE wrapper (`_WIN32`
+      undefined, `long` 8 bytes, DLLs via `dlopen`), so `<conio.h>`, `<io.h>`
+      and the version resource all go, and `DirectoryKey` loses case folding
+      silently with the tests still green.
+- [ ] Re-read FTLC's `docs/changes/` in around June 2027. A Windows target
+      defining `_WIN32` with the LLP64 model, or resource embedding, would be
+      the thing that changes the answer.
